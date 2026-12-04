@@ -230,10 +230,18 @@ function runView() {
   const row = selectedRow();
   if (!row) return "";
   if (row.confirm) {
+    const missing = row.missing ?? [];
+    const props = latestVersion(row.confirm)?.tool.inputSchema?.properties ?? {};
+    const fields = missing.map((name) => {
+      const ex = props[name]?.examples?.filter((v) => typeof v === "string") ?? [];
+      const hint = ex.length ? `e.g. ${ex.join(", ")}` : props[name]?.description ?? "";
+      return `<label><span class="mono">${esc(name)}</span><input name="${esc(name)}" placeholder="${esc(hint)}" autocomplete="off" spellcheck="false"></label>`;
+    }).join("");
     return `<section class="confirm">
       <p class="eyebrow">Found a match</p>
       <h2>This looks like <code>${esc(row.confirm)}</code>. Use the compiled tool?</h2>
       <p class="muted">${esc(row.task)}</p>
+      ${missing.length ? `<form class="confirm-args" data-confirm-args><p>The task doesn't say ${missing.length === 1 ? "this one" : "these"}, so fill ${missing.length === 1 ? "it" : "them"} in:</p>${fields}</form>` : ""}
       <div class="row"><button class="run" data-confirm="fast">Use the tool</button><button class="ghost" data-confirm="slow">Run in the browser</button></div>
     </section>`;
   }
@@ -253,6 +261,7 @@ function pathCell(row, run) {
   if (!run) return `<span class="faint">Not run</span>`;
   if (run.fast) return `<span class="path-tool">Tool</span> <code>${esc(run.fast.toolId)}</code>`;
   if (run.fastFailed) return "Browser, healed";
+  if (run.path === "fast") return `<span class="path-tool">Tool</span>`;
   return "Browser";
 }
 
@@ -780,16 +789,16 @@ const addRow = (task) => {
 };
 const sheetMode = () => document.querySelector('.modes input:checked').value;
 
-async function runRow(row, mode = sheetMode()) {
+async function runRow(row, mode = sheetMode(), pick) {
   state.notice = null;
   row.error = null;
   row.confirm = null;
   row.queued = false;
   try {
-    const r = await source.startTask(row.task, mode);
-    if (r.path === "confirm") row.confirm = r.toolId;
+    const r = await source.startTask(row.task, mode, pick);
+    if (r.path === "confirm") Object.assign(row, { confirm: r.toolId, args: r.args ?? {}, missing: [...(r.missing ?? []), ...(r.invalid ?? [])] });
     else {
-      ensureRun(r.runId, { task: row.task, startedAt: Date.now() });
+      ensureRun(r.runId, { task: row.task, startedAt: Date.now(), path: r.path });
       row.runId = r.runId;
     }
   } catch (e) {
@@ -928,7 +937,14 @@ function wire() {
       return;
     }
     const choice = e.target.closest("[data-confirm]")?.dataset.confirm;
-    if (choice) runRow(selectedRow(), choice);
+    if (choice === "fast") {
+      const row = selectedRow();
+      const inputs = [...document.querySelectorAll("[data-confirm-args] input")];
+      const empty = inputs.find((i) => !i.value.trim());
+      if (empty) return empty.focus();
+      const args = { ...row.args, ...Object.fromEntries(inputs.map((i) => [i.name, i.value.trim()])) };
+      runRow(row, "fast", { toolId: row.confirm, args });
+    } else if (choice) runRow(selectedRow(), choice);
     if (e.target.closest("[data-close]")) {
       state.selected = null;
       schedule();
@@ -1023,3 +1039,9 @@ document.querySelector(".modes").addEventListener("change", placeModePill);
 new ResizeObserver(placeModePill).observe(document.querySelector(".modes"));
 refreshTools();
 render();
+
+document.addEventListener("submit", (e) => {
+  if (!e.target.matches("[data-confirm-args]")) return;
+  e.preventDefault();
+  document.querySelector('[data-confirm="fast"]')?.click();
+});
