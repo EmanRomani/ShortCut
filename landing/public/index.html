@@ -24,7 +24,6 @@
 </nav>
 
 <header class="hero">
-  <div class="ring" id="ring" aria-hidden="true"></div>
   <div class="hero-copy">
     <h1>A browser agent that compiles itself into an API</h1>
     <p class="sub">Shortcut does a web task once in a real browser, then turns it into one direct call</p>
@@ -32,7 +31,19 @@
       <span class="typed"><span id="typed">RSVP Amani to the ColorStack Social</span><span class="cursor"></span></span>
       <span class="go mono">Try it</span>
     </a>
-    <p class="fine">Built on Workers, Browser Rendering, Workers AI, Durable Objects, D1, R2 and Vectorize</p>
+    <p class="fine built"><svg class="cf" viewBox="0 6.8 24 10.8" aria-hidden="true"><path fill="#f38020" d="M16.5088 16.8447c.1475-.5068.0908-.9707-.1553-1.3154-.2246-.3164-.6045-.499-1.0615-.5205l-8.6592-.1123a.1559.1559 0 0 1-.1333-.0713c-.0283-.042-.0351-.0986-.021-.1553.0278-.084.1123-.1484.2036-.1562l8.7359-.1123c1.0351-.0489 2.1601-.8868 2.5537-1.9136l.499-1.3013c.0215-.0561.0293-.1128.0147-.168-.5625-2.5463-2.835-4.4453-5.5499-4.4453-2.5039 0-4.6284 1.6177-5.3876 3.8614-.4927-.3658-1.1187-.5625-1.794-.499-1.2026.119-2.1665 1.083-2.2861 2.2856-.0283.31-.0069.6128.0635.894C1.5683 13.171 0 14.7754 0 16.752c0 .1748.0142.3515.0352.5273.0141.083.0844.1475.1689.1475h15.9814c.0909 0 .1758-.0645.2032-.1553l.12-.4268z"/><path fill="#faad3f" d="M19.2656 11.2813c-.0771 0-.1611 0-.2383.0112-.0566 0-.1054.0415-.127.0976l-.3378 1.1744c-.1475.5068-.0918.9707.1543 1.3164.2256.3164.6055.498 1.0625.5195l1.8437.1133c.0557 0 .1055.0263.1329.0703.0283.043.0351.1074.0214.1562-.0283.084-.1132.1485-.204.1553l-1.921.1123c-1.041.0488-2.1582.8867-2.5527 1.914l-.1406.3585c-.0283.0713.0215.1416.0986.1416h6.5977c.0771 0 .1474-.0489.169-.126.1122-.4082.1757-.837.1757-1.2803 0-2.6025-2.125-4.727-4.7344-4.727"/></svg><span>Built on Cloudflare: <a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener">Workers</a>, <a href="https://developers.cloudflare.com/browser-rendering/" target="_blank" rel="noopener">Browser Rendering</a>, <a href="https://developers.cloudflare.com/workers-ai/" target="_blank" rel="noopener">Workers AI</a>, <a href="https://developers.cloudflare.com/durable-objects/" target="_blank" rel="noopener">Durable Objects</a>, <a href="https://developers.cloudflare.com/d1/" target="_blank" rel="noopener">D1</a>, <a href="https://developers.cloudflare.com/r2/" target="_blank" rel="noopener">R2</a> and <a href="https://developers.cloudflare.com/vectorize/" target="_blank" rel="noopener">Vectorize</a></span></p>
+  </div>
+  <div class="runs">
+    <div class="filters" role="group" aria-label="Filter recorded runs">
+      <span class="label">Recorded runs</span>
+      <div class="chips">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="events" aria-pressed="false">Events</button>
+        <button type="button" data-filter="tracker" aria-pressed="false">Tracker</button>
+        <button type="button" data-filter="compiled" aria-pressed="false">Compiled</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
   </div>
 </header>
 
@@ -89,10 +100,19 @@
 </section>
 
 <footer class="foot">
-  <span>Amani, Emmanuel and Austin</span>
-  <span>Tech League, Best Use of Cloudflare</span>
+  <canvas class="edge" aria-hidden="true"></canvas>
+  <div class="foot-in">
+    <a class="logo" href="./">Shortcut<svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg></a>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="./writeup.html">Write-up</a>
+      <a href="https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-">Source</a>
+      <a href="https://REPLACE-SUBMISSION-LINK">Submission</a>
+    </nav>
+    <p class="foot-meta"><span>Amani, Emmanuel and Austin</span><span>Tech League, Best Use of Cloudflare</span></p>
+  </div>
 </footer>
 
-<script src="./ring.js"></script>
+<script src="./grid.js"></script>
+<script src="./bits.js"></script>
 </body>
 </html>
