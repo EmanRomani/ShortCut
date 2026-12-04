@@ -38,7 +38,7 @@ body[data-view="home"] .crumbs { display: none; }
 body[data-source="mock"] .source-note { display: inline; }
 
 /* home */
-.home { padding: 56px 0 24px; }
+.home { padding: 48px 0 28px; }
 .home h1 { font-size: 26px; font-weight: 300; letter-spacing: 0.01em; margin-bottom: 24px; }
 .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .choice { display: flex; flex-direction: column; padding: 12px 12px 22px; border: 1px solid #e4e4e0; border-radius: 16px; background: #fff; }
@@ -58,7 +58,9 @@ body[data-source="mock"] .source-note { display: inline; }
 
 /* sheet */
 .sheet { max-width: 1240px; margin: 0 auto; padding: 28px 32px 0; }
-body:not([data-view="run"]) .sheet { display: none; }
+body:not([data-view="home"]) .sheet { display: none; }
+#home { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+.sheet { scroll-margin-top: 72px; }
 .sheet-bar { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
 .sheet-bar > div { flex: 1; min-width: 0; }
 .sheet-bar h1 { font-size: 26px; font-weight: 300; letter-spacing: 0.01em; line-height: 1.2; }

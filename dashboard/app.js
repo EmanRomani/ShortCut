@@ -407,10 +407,10 @@ function homeView() {
     <h1>Start something</h1>
     <div class="choices">
       <article class="choice">
-        <button class="art" data-go="run" tabindex="-1" aria-hidden="true">${ART.tasks}</button>
+        <button class="art" data-go="sheet" tabindex="-1" aria-hidden="true">${ART.tasks}</button>
         <h2>Run tasks</h2>
         <p>Add tasks in plain English. The first one on each site runs in a real browser and becomes a tool. The rest are direct calls.</p>
-        <button class="ghost" data-go="run">Open tasks</button>
+        <button class="ghost" data-go="sheet">Add a task</button>
       </article>
       <article class="choice">
         <div class="art">${ART.race}</div>
@@ -430,14 +430,17 @@ function homeView() {
 
 // ---------- render loop ----------
 
-const VIEWS = { home: homeView, run: runView, race: raceView, tools: toolsView };
-const CRUMB = { run: "Tasks", race: "Race", tools: "Tools" };
+// Home is the three ways in, then the task sheet, then the selected run.
+const VIEWS = { home: runView, race: raceView, tools: toolsView };
+const CRUMB = { race: "Race", tools: "Tools" };
 
 function render() {
   const main = $("#view");
   // Don't rebuild a view out from under someone typing in it.
-  if (state.view !== "run" && main.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  if (state.view === "tools" && main.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
   document.body.dataset.view = state.view;
+  const home = $("#home");
+  if (!home.contains(document.activeElement)) home.innerHTML = state.view === "home" ? homeView() : "";
   main.innerHTML = VIEWS[state.view]();
   $("#rows").innerHTML = state.rows.map(sheetRow).join("");
   $("#sheet-summary").textContent = sheetSummary();
@@ -574,7 +577,7 @@ function wire() {
     schedule();
   });
   document.addEventListener("keydown", (e) => {
-    if (state.view !== "run" || e.target.closest("input, textarea, select")) return;
+    if (state.view !== "home" || e.target.closest("input, textarea, select")) return;
     if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); moveSelection(1); }
     else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); moveSelection(-1); }
     else if (e.key === "Enter") {
@@ -589,8 +592,13 @@ function wire() {
   };
   logo.addEventListener("click", goHome);
   logo.addEventListener("keydown", (e) => e.key === "Enter" && goHome());
-  $("#view").addEventListener("click", (e) => {
+  const onClick = (e) => {
     const go = e.target.closest("[data-go]")?.dataset.go;
+    if (go === "sheet") {
+      $("#sheet").scrollIntoView({ behavior: "smooth", block: "start" });
+      input.focus({ preventScroll: true });
+      return;
+    }
     if (go) {
       state.view = go;
       if (go === "tools") refreshTools();
@@ -599,8 +607,8 @@ function wire() {
     }
     const choice = e.target.closest("[data-confirm]")?.dataset.confirm;
     if (choice) runRow(selectedRow(), choice);
-  });
-  $("#view").addEventListener("submit", async (e) => {
+  };
+  const onSubmit = async (e) => {
     e.preventDefault();
     const form = e.target;
     if (form.matches("[data-race]")) {
@@ -619,7 +627,11 @@ function wire() {
     } catch (err) {
       out.textContent = err.message;
     }
-  });
+  };
+  for (const el of [$("#home"), $("#view")]) {
+    el.addEventListener("click", onClick);
+    el.addEventListener("submit", onSubmit);
+  }
 }
 
 async function refreshTools() {
