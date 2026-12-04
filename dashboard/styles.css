@@ -1,28 +1,29 @@
 :root {
-  --bg: #f6f6f4;
+  --bg: #f6f6f5;
   --panel: #ffffff;
-  --line: #e4e4e0;
-  --ink: #17191d;
-  --dim: #6c707a;
+  --line: #e7e7e3;
+  --ink: #1a1a1a;
+  --dim: #6f7468;
   --accent: #f38020; /* key request and fast path only */
   --accent-soft: #fdf0e4;
   --pass: #1f7a45;
   --fail: #b4232a;
   --fail-soft: #fbeceb;
-  --sans: "Geist", -apple-system, system-ui, sans-serif;
-  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --sans: "Neue Haas Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); letter-spacing: 0.0175em; -webkit-font-smoothing: antialiased; }
+code, .mono, .stats dd, .clock { letter-spacing: 0; }
 button, input { font: inherit; color: inherit; }
 code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .dim { color: var(--dim); }
-h3 { font-size: 13px; font-weight: 600; margin: 0 0 10px; }
+h3 { font-size: 13px; font-weight: 500; margin: 0 0 10px; }
 p { margin: 0; }
 
 .top { display: flex; align-items: center; gap: 28px; padding: 14px 28px; border-bottom: 1px solid var(--line); background: var(--panel); }
-.brand { font-size: 16px; font-weight: 600; }
+.brand { font-size: 18px; font-weight: 400; }
 nav { display: flex; gap: 4px; }
 nav button { border: 0; background: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--dim); }
 nav button[aria-current="true"] { background: var(--bg); color: var(--ink); font-weight: 500; }
@@ -116,7 +117,7 @@ summary { cursor: pointer; }
 .clock { font-size: 44px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .thumb { width: 100%; border: 1px solid var(--line); border-radius: 6px; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
 .verdict { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; display: flex; align-items: baseline; gap: 20px; }
-.verdict .big { font-size: 36px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.verdict .big { font-size: 36px; font-weight: 500; color: var(--accent); white-space: nowrap; }
 
 .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
 .tool { display: grid; gap: 8px; align-content: start; }
