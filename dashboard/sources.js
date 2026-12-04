@@ -89,7 +89,7 @@ async function mockSource(onEvent) {
   const trackerFast = (task) => ({
     runs: { main: "r_tf" },
     events: [
-      { type: "request", runId: "r_tf", t: 140, data: { id: "tf1", method: "GET", url: "https://tracker-demo.shortcut.workers.dev/api/track", status: 200, kind: "key" } },
+      { type: "request", runId: "r_tf", t: 140, data: { id: "tf1", method: "GET", url: "https://tracker-demo.shortcut-tech-league.workers.dev/api/track", status: 200, kind: "key" } },
       { type: "fast_done", runId: "r_tf", t: 160, data: { toolId: "tracker_status", answer: task.includes("85") ? "In transit" : task.includes("86") ? "Delivered" : "Out for delivery", ms: 160, llmCalls: 2 } },
     ],
   });

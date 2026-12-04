@@ -3,8 +3,8 @@
 // Run: node scripts/gen-mock.mjs
 import { writeFileSync, mkdirSync } from "node:fs";
 
-const EV = "https://events-demo.shortcut.workers.dev";
-const TR = "https://tracker-demo.shortcut.workers.dev";
+const EV = "https://events-demo.shortcut-tech-league.workers.dev";
+const TR = "https://tracker-demo.shortcut-tech-league.workers.dev";
 
 const shots = {};
 
@@ -34,7 +34,7 @@ function script(runId) {
 const rsvpTool = (version, path) => ({
   id: "events_rsvp",
   version,
-  domain: "events-demo.shortcut.workers.dev",
+  domain: "events-demo.shortcut-tech-league.workers.dev",
   description: "RSVP a person to an event by event id",
   prereqs: [{ method: "GET", url: "/api/csrf", extract: { csrf: "$.token" } }],
   method: "POST",
@@ -57,7 +57,7 @@ const rsvpTool = (version, path) => ({
 const trackTool = {
   id: "tracker_status",
   version: 1,
-  domain: "tracker-demo.shortcut.workers.dev",
+  domain: "tracker-demo.shortcut-tech-league.workers.dev",
   description: "Get the delivery status of a package by tracking number",
   prereqs: [],
   method: "GET",
@@ -230,7 +230,7 @@ function failedCompile() {
     tool: {
       id: "events_spots_left",
       version: 1,
-      domain: "events-demo.shortcut.workers.dev",
+      domain: "events-demo.shortcut-tech-league.workers.dev",
       description: "Count spots left for an event by name",
       prereqs: [],
       method: "GET",

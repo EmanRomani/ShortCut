@@ -14,9 +14,9 @@
             "n": 1,
             "action": {
               "action": "goto",
-              "url": "https://events-demo.shortcut.workers.dev/"
+              "url": "https://events-demo.shortcut-tech-league.workers.dev/"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_8f2/1.png",
             "ms": 0,
             "llmCalls": 1,
@@ -30,7 +30,7 @@
           "data": {
             "id": "q11",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -43,7 +43,7 @@
           "data": {
             "id": "q12",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/favicon.ico",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/favicon.ico",
             "status": 200,
             "kind": "dropped",
             "pass": 1,
@@ -75,7 +75,7 @@
               "ref": 2,
               "text": "ColorStack"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_8f2/2.png",
             "ms": 4200,
             "llmCalls": 2,
@@ -90,7 +90,7 @@
           "data": {
             "id": "q14",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=ColorStack",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=ColorStack",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -106,7 +106,7 @@
               "action": "click",
               "ref": 4
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cs-social",
             "screenshotKey": "runs/r_8f2/3.png",
             "ms": 8600,
             "llmCalls": 3,
@@ -121,7 +121,7 @@
           "data": {
             "id": "q15",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events/cs-social",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events/cs-social",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -134,7 +134,7 @@
           "data": {
             "id": "q16",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -151,7 +151,7 @@
               "ref": 6,
               "text": "Amani"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cs-social",
             "screenshotKey": "runs/r_8f2/4.png",
             "ms": 12900,
             "llmCalls": 4,
@@ -170,7 +170,7 @@
               "ref": 7,
               "text": "amani@example.com"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cs-social",
             "screenshotKey": "runs/r_8f2/5.png",
             "ms": 16800,
             "llmCalls": 5,
@@ -188,7 +188,7 @@
               "action": "click",
               "ref": 8
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cs-social",
             "screenshotKey": "runs/r_8f2/6.png",
             "ms": 20700,
             "llmCalls": 6,
@@ -203,7 +203,7 @@
           "data": {
             "id": "q17",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -219,7 +219,7 @@
               "action": "done",
               "answer": "Confirmed, code CS-4821"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cs-social",
             "screenshotKey": "runs/r_8f2/7.png",
             "ms": 24800,
             "llmCalls": 7,
@@ -233,7 +233,7 @@
           "data": {
             "id": "q17",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 200,
             "kind": "key",
             "pass": 1,
@@ -247,7 +247,7 @@
           "data": {
             "id": "q16",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "prereq",
             "pass": 1,
@@ -273,9 +273,9 @@
             "n": 8,
             "action": {
               "action": "goto",
-              "url": "https://events-demo.shortcut.workers.dev/"
+              "url": "https://events-demo.shortcut-tech-league.workers.dev/"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_8f2/8.png",
             "ms": 26700,
             "llmCalls": 8,
@@ -289,7 +289,7 @@
           "data": {
             "id": "q21",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=",
             "status": 200,
             "kind": "captured",
             "pass": 2
@@ -302,7 +302,7 @@
           "data": {
             "id": "q22",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/favicon.ico",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/favicon.ico",
             "status": 200,
             "kind": "dropped",
             "pass": 2,
@@ -334,7 +334,7 @@
               "ref": 2,
               "text": "GSU"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_8f2/9.png",
             "ms": 30900,
             "llmCalls": 9,
@@ -349,7 +349,7 @@
           "data": {
             "id": "q24",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=GSU",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=GSU",
             "status": 200,
             "kind": "captured",
             "pass": 2
@@ -365,7 +365,7 @@
               "action": "click",
               "ref": 4
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_8f2/10.png",
             "ms": 35300,
             "llmCalls": 10,
@@ -380,7 +380,7 @@
           "data": {
             "id": "q25",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events/gsu-ai-night",
             "status": 200,
             "kind": "captured",
             "pass": 2
@@ -393,7 +393,7 @@
           "data": {
             "id": "q26",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "captured",
             "pass": 2
@@ -410,7 +410,7 @@
               "ref": 6,
               "text": "Jordan"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_8f2/11.png",
             "ms": 39600,
             "llmCalls": 11,
@@ -429,7 +429,7 @@
               "ref": 7,
               "text": "jordan@example.com"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_8f2/12.png",
             "ms": 43500,
             "llmCalls": 12,
@@ -447,7 +447,7 @@
               "action": "click",
               "ref": 8
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_8f2/13.png",
             "ms": 47400,
             "llmCalls": 13,
@@ -462,7 +462,7 @@
           "data": {
             "id": "q27",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 200,
             "kind": "captured",
             "pass": 2
@@ -478,7 +478,7 @@
               "action": "done",
               "answer": "Confirmed, code GA-1307"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_8f2/14.png",
             "ms": 51500,
             "llmCalls": 14,
@@ -492,7 +492,7 @@
           "data": {
             "id": "q27",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 200,
             "kind": "key",
             "pass": 2,
@@ -506,7 +506,7 @@
           "data": {
             "id": "q26",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "prereq",
             "pass": 2,
@@ -572,7 +572,7 @@
             "tool": {
               "id": "events_rsvp",
               "version": 1,
-              "domain": "events-demo.shortcut.workers.dev",
+              "domain": "events-demo.shortcut-tech-league.workers.dev",
               "description": "RSVP a person to an event by event id",
               "prereqs": [
                 {
@@ -584,7 +584,7 @@
                 }
               ],
               "method": "POST",
-              "urlTemplate": "https://events-demo.shortcut.workers.dev/api/rsvp",
+              "urlTemplate": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
               "headersTemplate": {
                 "content-type": "application/json",
                 "x-csrf-token": "{{csrf}}"
@@ -656,9 +656,9 @@
             "n": 1,
             "action": {
               "action": "goto",
-              "url": "https://tracker-demo.shortcut.workers.dev/"
+              "url": "https://tracker-demo.shortcut-tech-league.workers.dev/"
             },
-            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_t19/1.png",
             "ms": 0,
             "llmCalls": 1,
@@ -676,7 +676,7 @@
               "ref": 1,
               "text": "1Z999AA10123456784"
             },
-            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_t19/2.png",
             "ms": 3900,
             "llmCalls": 2,
@@ -694,7 +694,7 @@
               "action": "click",
               "ref": 2
             },
-            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_t19/3.png",
             "ms": 7600,
             "llmCalls": 3,
@@ -709,7 +709,7 @@
           "data": {
             "id": "t1",
             "method": "GET",
-            "url": "https://tracker-demo.shortcut.workers.dev/api/track?id=1Z999AA10123456784",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/api/track?id=1Z999AA10123456784",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -725,7 +725,7 @@
               "action": "done",
               "answer": "Out for delivery"
             },
-            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_t19/4.png",
             "ms": 11300,
             "llmCalls": 4,
@@ -739,7 +739,7 @@
           "data": {
             "id": "t1",
             "method": "GET",
-            "url": "https://tracker-demo.shortcut.workers.dev/api/track?id=1Z999AA10123456784",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/api/track?id=1Z999AA10123456784",
             "status": 200,
             "kind": "key",
             "pass": 1,
@@ -765,9 +765,9 @@
             "n": 5,
             "action": {
               "action": "goto",
-              "url": "https://tracker-demo.shortcut.workers.dev/"
+              "url": "https://tracker-demo.shortcut-tech-league.workers.dev/"
             },
-            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_t19/5.png",
             "ms": 12900,
             "llmCalls": 5,
@@ -785,7 +785,7 @@
               "ref": 1,
               "text": "1Z999AA10123456785"
             },
-            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_t19/6.png",
             "ms": 15800,
             "llmCalls": 6,
@@ -803,7 +803,7 @@
               "action": "click",
               "ref": 2
             },
-            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_t19/7.png",
             "ms": 18900,
             "llmCalls": 7,
@@ -818,7 +818,7 @@
           "data": {
             "id": "t2",
             "method": "GET",
-            "url": "https://tracker-demo.shortcut.workers.dev/api/track?id=1Z999AA10123456785",
+            "url": "https://tracker-demo.shortcut-tech-league.workers.dev/api/track?id=1Z999AA10123456785",
             "status": 200,
             "kind": "key",
             "pass": 2
@@ -859,11 +859,11 @@
             "tool": {
               "id": "tracker_status",
               "version": 1,
-              "domain": "tracker-demo.shortcut.workers.dev",
+              "domain": "tracker-demo.shortcut-tech-league.workers.dev",
               "description": "Get the delivery status of a package by tracking number",
               "prereqs": [],
               "method": "GET",
-              "urlTemplate": "https://tracker-demo.shortcut.workers.dev/api/track?id={{trackingNo}}",
+              "urlTemplate": "https://tracker-demo.shortcut-tech-league.workers.dev/api/track?id={{trackingNo}}",
               "headersTemplate": {},
               "inputSchema": {
                 "type": "object",
@@ -917,7 +917,7 @@
           "data": {
             "id": "c1",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "prereq"
           }
@@ -929,7 +929,7 @@
           "data": {
             "id": "c2",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 200,
             "kind": "key"
           }
@@ -962,9 +962,9 @@
             "n": 1,
             "action": {
               "action": "goto",
-              "url": "https://events-demo.shortcut.workers.dev/"
+              "url": "https://events-demo.shortcut-tech-league.workers.dev/"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_slow/1.png",
             "ms": 0,
             "llmCalls": 1,
@@ -978,7 +978,7 @@
           "data": {
             "id": "f1",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "prereq"
           }
@@ -990,7 +990,7 @@
           "data": {
             "id": "f2",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 200,
             "kind": "key"
           }
@@ -1013,7 +1013,7 @@
           "data": {
             "id": "s1",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1026,7 +1026,7 @@
           "data": {
             "id": "s2",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/favicon.ico",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/favicon.ico",
             "status": 200,
             "kind": "dropped",
             "pass": 1,
@@ -1058,7 +1058,7 @@
               "ref": 2,
               "text": "GSU"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_slow/2.png",
             "ms": 4200,
             "llmCalls": 2,
@@ -1073,7 +1073,7 @@
           "data": {
             "id": "s4",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=GSU",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=GSU",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1089,7 +1089,7 @@
               "action": "click",
               "ref": 4
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_slow/3.png",
             "ms": 8600,
             "llmCalls": 3,
@@ -1104,7 +1104,7 @@
           "data": {
             "id": "s5",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events/gsu-ai-night",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1117,7 +1117,7 @@
           "data": {
             "id": "s6",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1134,7 +1134,7 @@
               "ref": 6,
               "text": "Jordan"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_slow/4.png",
             "ms": 12900,
             "llmCalls": 4,
@@ -1153,7 +1153,7 @@
               "ref": 7,
               "text": "jordan@example.com"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_slow/5.png",
             "ms": 16800,
             "llmCalls": 5,
@@ -1171,7 +1171,7 @@
               "action": "click",
               "ref": 8
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_slow/6.png",
             "ms": 20700,
             "llmCalls": 6,
@@ -1186,7 +1186,7 @@
           "data": {
             "id": "s7",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1202,7 +1202,7 @@
               "action": "done",
               "answer": "Confirmed, code GA-2290"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/gsu-ai-night",
             "screenshotKey": "runs/r_slow/7.png",
             "ms": 24800,
             "llmCalls": 7,
@@ -1216,7 +1216,7 @@
           "data": {
             "id": "s7",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 200,
             "kind": "key",
             "pass": 1,
@@ -1230,7 +1230,7 @@
           "data": {
             "id": "s6",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "prereq",
             "pass": 1,
@@ -1263,7 +1263,7 @@
           "data": {
             "id": "h0",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "prereq"
           }
@@ -1275,7 +1275,7 @@
           "data": {
             "id": "h00",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/rsvp",
             "status": 404,
             "kind": "key"
           }
@@ -1298,9 +1298,9 @@
             "n": 1,
             "action": {
               "action": "goto",
-              "url": "https://events-demo.shortcut.workers.dev/"
+              "url": "https://events-demo.shortcut-tech-league.workers.dev/"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_h07/1.png",
             "ms": 900,
             "llmCalls": 1,
@@ -1314,7 +1314,7 @@
           "data": {
             "id": "h1",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1327,7 +1327,7 @@
           "data": {
             "id": "h2",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/favicon.ico",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/favicon.ico",
             "status": 200,
             "kind": "dropped",
             "pass": 1,
@@ -1359,7 +1359,7 @@
               "ref": 2,
               "text": "Cloudflare"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_h07/2.png",
             "ms": 5100,
             "llmCalls": 2,
@@ -1374,7 +1374,7 @@
           "data": {
             "id": "h4",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=Cloudflare",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=Cloudflare",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1390,7 +1390,7 @@
               "action": "click",
               "ref": 4
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cf-workshop",
             "screenshotKey": "runs/r_h07/3.png",
             "ms": 9500,
             "llmCalls": 3,
@@ -1405,7 +1405,7 @@
           "data": {
             "id": "h5",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events/cf-workshop",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events/cf-workshop",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1418,7 +1418,7 @@
           "data": {
             "id": "h6",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1435,7 +1435,7 @@
               "ref": 6,
               "text": "Sam"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cf-workshop",
             "screenshotKey": "runs/r_h07/4.png",
             "ms": 13800,
             "llmCalls": 4,
@@ -1454,7 +1454,7 @@
               "ref": 7,
               "text": "sam@example.com"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cf-workshop",
             "screenshotKey": "runs/r_h07/5.png",
             "ms": 17700,
             "llmCalls": 5,
@@ -1472,7 +1472,7 @@
               "action": "click",
               "ref": 8
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cf-workshop",
             "screenshotKey": "runs/r_h07/6.png",
             "ms": 21600,
             "llmCalls": 6,
@@ -1487,7 +1487,7 @@
           "data": {
             "id": "h7",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/v2/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/v2/rsvp",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1503,7 +1503,7 @@
               "action": "done",
               "answer": "Confirmed, code CF-3376"
             },
-            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/event/cf-workshop",
             "screenshotKey": "runs/r_h07/7.png",
             "ms": 25700,
             "llmCalls": 7,
@@ -1517,7 +1517,7 @@
           "data": {
             "id": "h7",
             "method": "POST",
-            "url": "https://events-demo.shortcut.workers.dev/api/v2/rsvp",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/v2/rsvp",
             "status": 200,
             "kind": "key",
             "pass": 1,
@@ -1531,7 +1531,7 @@
           "data": {
             "id": "h6",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/csrf",
             "status": 200,
             "kind": "prereq",
             "pass": 1,
@@ -1602,7 +1602,7 @@
             "tool": {
               "id": "events_rsvp",
               "version": 2,
-              "domain": "events-demo.shortcut.workers.dev",
+              "domain": "events-demo.shortcut-tech-league.workers.dev",
               "description": "RSVP a person to an event by event id",
               "prereqs": [
                 {
@@ -1614,7 +1614,7 @@
                 }
               ],
               "method": "POST",
-              "urlTemplate": "https://events-demo.shortcut.workers.dev/api/v2/rsvp",
+              "urlTemplate": "https://events-demo.shortcut-tech-league.workers.dev/api/v2/rsvp",
               "headersTemplate": {
                 "content-type": "application/json",
                 "x-csrf-token": "{{csrf}}"
@@ -1686,9 +1686,9 @@
             "n": 1,
             "action": {
               "action": "goto",
-              "url": "https://events-demo.shortcut.workers.dev/"
+              "url": "https://events-demo.shortcut-tech-league.workers.dev/"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_e55/1.png",
             "ms": 0,
             "llmCalls": 1,
@@ -1702,7 +1702,7 @@
           "data": {
             "id": "e1",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=",
             "status": 200,
             "kind": "captured",
             "pass": 1
@@ -1719,7 +1719,7 @@
               "ref": 2,
               "text": "career"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_e55/2.png",
             "ms": 4100,
             "llmCalls": 2,
@@ -1734,7 +1734,7 @@
           "data": {
             "id": "e2",
             "method": "GET",
-            "url": "https://events-demo.shortcut.workers.dev/api/events?q=career",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q=career",
             "status": 200,
             "kind": "key",
             "pass": 1,
@@ -1751,7 +1751,7 @@
               "action": "done",
               "answer": "Spring Career Fair, 41 spots left"
             },
-            "url": "https://events-demo.shortcut.workers.dev/",
+            "url": "https://events-demo.shortcut-tech-league.workers.dev/",
             "screenshotKey": "runs/r_e55/3.png",
             "ms": 8200,
             "llmCalls": 3,
@@ -1777,11 +1777,11 @@
             "tool": {
               "id": "events_spots_left",
               "version": 1,
-              "domain": "events-demo.shortcut.workers.dev",
+              "domain": "events-demo.shortcut-tech-league.workers.dev",
               "description": "Count spots left for an event by name",
               "prereqs": [],
               "method": "GET",
-              "urlTemplate": "https://events-demo.shortcut.workers.dev/api/events?q={{query}}",
+              "urlTemplate": "https://events-demo.shortcut-tech-league.workers.dev/api/events?q={{query}}",
               "headersTemplate": {},
               "inputSchema": {
                 "type": "object",
