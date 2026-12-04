@@ -21,6 +21,8 @@ Before using the app API, create its D1 database, replace `REPLACE_WITH_D1_DATAB
 
 ## Integration status
 
-The task endpoint validates instructions, forced modes, starting URLs, and allowed origins. The Run Durable Object stores trace state and streams events. The slow-path browser agent, request recorder, compiler, verifier, tool matcher/executor, self-healing controller, MCP server, dashboard, and metrics summaries still need implementation. Forced fast runs currently fail with a clear no-verified-tool reason; a slow run with an allowed starting URL remains queued for the browser-agent handoff.
+Emmanuel's backend additions and exact integration instructions are in [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md). Events and Tracker demos now have separate Worker configurations. Direct calls of verified tools are implemented, including prerequisite extraction and template filling. `npm test` checks the executor and demo handlers without installed dependencies.
+
+The task endpoint validates instructions, modes, starting URLs, and allowed origins. The Run Durable Object stores trace state and streams events. The slow-path browser agent, request recorder, compiler, verifier, tool matcher, self-healing controller, MCP server, dashboard, and metrics summaries still need integration. Explicit fast runs can execute a supplied verified tool ID and arguments; a slow run remains queued for the browser-agent handoff. A race can submit both runs when supplied a verified tool ID, arguments, and starting URL.
 
 The default `ALLOWED_ORIGINS` value is for local demo work. Set it to the exact deployed demo origin before deploying Shortcut.

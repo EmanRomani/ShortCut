@@ -5,10 +5,13 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "dev:events": "wrangler dev --config demos/events/wrangler.jsonc --port 8791",
+    "dev:tracker": "wrangler dev --config demos/tracker/wrangler.jsonc --port 8792"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20261204.0",
+    "@cloudflare/workers-types": "^5.20261202.1",
     "typescript": "^5.9.3",
     "wrangler": "^4.50.0"
   }

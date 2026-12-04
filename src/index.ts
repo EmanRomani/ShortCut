@@ -1,5 +1,7 @@
 import { RunDurableObject } from "./run-do";
 import type { Env } from "./types";
+import { executeTool, ExecutionError, parseOrigins } from "./executor";
+import { loadTool, publicTool, type ToolRow } from "./tools";
 
 export { RunDurableObject };
 
@@ -22,7 +24,7 @@ function allowedOrigins(raw: string): { origins: string[]; error?: string } {
   return { origins: [...new Set(origins)] };
 }
 
-export default {
+const app: {fetch(request: Request, env: Env): Promise<Response>} = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
@@ -31,7 +33,11 @@ export default {
     if (url.pathname === "/health") return json({ ok: true, service: "shortcut-app" });
 
     if (url.pathname === "/api/task" && request.method === "POST") {
-      const body = await request.json().catch(() => null) as { task?: string; instruction?: string; startingUrl?: string; forcedMode?: string } | null;
+      const body = await request.json().catch(() => null) as { task?: string; instruction?: string; startingUrl?: string; forcedMode?: string; mode?: string; toolId?: string; args?: Record<string, unknown> } | null;
+      if (body?.mode !== undefined) {
+        if (!["auto", "slow", "fast"].includes(body.mode)) return json({ error: "mode must be auto, slow, or fast" }, {status:400});
+        if (!body.forcedMode && body.mode !== "auto") body.forcedMode = body.mode;
+      }
       const rawInstruction = body?.instruction ?? body?.task;
       const instruction = typeof rawInstruction === "string" ? rawInstruction : "";
       const errors: string[] = [];
@@ -66,17 +72,27 @@ export default {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: instruction.trim(), startingUrl: body?.startingUrl, forcedMode, path }),
       });
       if (!started.ok) return json({ error: "could not start run" }, { status: 500 });
-      if (forcedMode === "fast") {
-        await stub.fetch("https://run.internal/fail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, reason: "no verified Compiled_Tool exists for the Task" }) });
+      if (forcedMode === "fast" && body?.toolId) {
+        try {
+          const {spec}=await loadTool(env,body.toolId);
+          const result=await executeTool(spec,body.args??{},allowlist.origins);
+          await env.DB.prepare("UPDATE tools SET success_count = success_count + 1 WHERE id = ?").bind(body.toolId).run();
+          await stub.fetch("https://run.internal/emit",{method:"POST",body:JSON.stringify({type:"fast_done",data:{...result,toolId:body.toolId,llmCalls:0}})});
+        } catch(error) {
+          await stub.fetch("https://run.internal/fail",{method:"POST",body:JSON.stringify({path,reason:error instanceof Error?error.message:"Tool execution failed"})});
+        }
+      } else if (forcedMode === "fast") {
+        await stub.fetch("https://run.internal/fail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, reason: "No matched tool: provide toolId and args until Austin's router is connected" }) });
       } else if (path === "slow" && !body?.startingUrl) {
         await stub.fetch("https://run.internal/fail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, reason: "missing starting URL" }) });
       }
       const state = await stub.fetch("https://run.internal/trace").then((response) => response.json()) as { status: string };
-      return json({ runId, status: state.status }, { status: 202 });
+      return json({ runId, path, status: state.status, toolId: body?.toolId }, { status: 202 });
     }
 
     if (url.pathname === "/api/race" && request.method === "POST") {
-      const body = await request.json().catch(() => null) as { task?: unknown; startingUrl?: unknown } | null;
+      const body = await request.json().catch(() => null) as { task?: unknown; instruction?: unknown; startingUrl?: unknown; toolId?: string; args?: Record<string,unknown> } | null;
+      if(body && body.task === undefined) body.task = body.instruction;
       const errors: string[] = [];
       if (typeof body?.task !== "string" || !body.task.trim()) errors.push("instruction must not be empty and must be text");
       else if (body.task.length > 2000) errors.push("instruction must be 2000 characters or fewer");
@@ -93,6 +109,19 @@ export default {
         }
       }
       if (errors.length) return json({ error: "Race task validation failed", invalidFields: errors }, { status: 400 });
+      if(body?.toolId) {
+        try {
+          const {spec}=await loadTool(env,body.toolId);
+          const {validate}=await import("./executor");
+          const invalid=validate(body.args??{},spec.inputSchema);
+          if(invalid.length)return json({error:invalid.join("; ")},{status:400});
+          if(!body.startingUrl)return json({error:"startingUrl is required for the slow side of a race"},{status:400});
+          const submissions=await Promise.all(["slow","fast"].map(mode=>app.fetch(new Request(new URL("/api/task",request.url),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...body,mode})}),env)));
+          const results=await Promise.all(submissions.map(r=>r.json())) as {runId?:string}[];
+          if(submissions.some(r=>!r.ok))return json({error:"Race could not start",results},{status:500});
+          return json({slowRunId:results[0].runId,fastRunId:results[1].runId},{status:202});
+        } catch(error) { return json({error:error instanceof Error?error.message:"Race could not start"},{status:error instanceof ExecutionError?error.status:500}); }
+      }
       return json({ error: "No matching verified Compiled_Tool is available yet. Start a slow run to create one." }, { status: 409 });
     }
 
@@ -113,18 +142,33 @@ export default {
 
     if (url.pathname === "/api/tools" && request.method === "GET") {
       const rows = await env.DB.prepare("SELECT * FROM tools ORDER BY created_at DESC LIMIT 100").all();
-      return json(rows.results.map((row) => ({ ...row, input_schema: JSON.parse(String(row.input_schema)), output_schema: JSON.parse(String(row.output_schema)), request_template: String(row.request_template), required_secrets: JSON.parse(String(row.required_secrets)) })));
+      return json(rows.results.map(row => publicTool(row as unknown as ToolRow)));
     }
     const toolMatch = url.pathname.match(/^\/api\/tools\/([^/]+)(?:\/(call))?$/);
     if (toolMatch && request.method === "POST" && toolMatch[2] === "call") {
-      return json({ error: "Fast-path executor is the next integration point." }, { status: 501 });
+      try {
+        const body=await request.json().catch(()=>null) as {args?:Record<string,unknown>}|null;
+        if(!body?.args || typeof body.args!=="object" || Array.isArray(body.args)) return json({error:"args must be an object"},{status:400});
+        const {row,spec}=await loadTool(env,decodeURIComponent(toolMatch[1]));
+        const allowed=parseOrigins(env.ALLOWED_ORIGINS??"");
+        if(!allowed.includes(row.source_origin))throw new ExecutionError(`origin not allowed: ${row.source_origin}`,403);
+        try {
+          const result=await executeTool(spec,body.args,allowed);
+          await env.DB.prepare("UPDATE tools SET success_count = success_count + 1 WHERE id = ?").bind(row.id).run();
+          return json({...result,llmCalls:0});
+        } catch(error) {
+          if(!(error instanceof ExecutionError) || error.status>=500)await env.DB.prepare("UPDATE tools SET failure_count = failure_count + 1 WHERE id = ?").bind(row.id).run();
+          throw error;
+        }
+      } catch(error) { return json({error:error instanceof Error?error.message:"Tool execution failed"},{status:error instanceof ExecutionError?error.status:500}); }
     }
     if (toolMatch && request.method === "GET" && !toolMatch[2]) {
       const rows = await env.DB.prepare("SELECT * FROM tools WHERE id = ? ORDER BY version DESC").bind(decodeURIComponent(toolMatch[1])).all();
       if (!rows.results.length) return json({ error: `Compiled_Tool '${decodeURIComponent(toolMatch[1])}' was not found` }, { status: 404 });
-      return json(rows.results.map((row) => ({ ...row, input_schema: JSON.parse(String(row.input_schema)), output_schema: JSON.parse(String(row.output_schema)), request_template: String(row.request_template), required_secrets: JSON.parse(String(row.required_secrets)) })));
+      return json(rows.results.map(row => publicTool(row as unknown as ToolRow)));
     }
 
     return env.ASSETS.fetch(request);
   },
 };
+export default app;
