@@ -5,108 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shortcut: a browser agent that compiles itself into an API</title>
 <meta name="description" content="Shortcut watches a browser agent do a web task once, then compiles the request that did the work into a typed tool. Built entirely on Cloudflare.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <nav class="nav">
-  <a class="wordmark" href="#">Shortcut</a>
+  <a class="logo" href="./">Shortcut<svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg></a>
   <div class="links">
     <a href="#how">How it works</a>
-    <a href="#stack">Stack</a>
+    <a href="./writeup.html">Write-up</a>
+    <a href="https://REPLACE-SUBMISSION-LINK">Submission</a>
     <a href="https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-">Source</a>
     <a class="button" href="https://shortcut.REPLACE.workers.dev">Open the app</a>
   </div>
 </nav>
 
 <header class="hero">
-  <h1>A browser agent that compiles itself into an API</h1>
-  <p class="sub">Shortcut does a web task once in a real browser, then turns it into one direct call</p>
-  <a class="taskbox" href="https://shortcut.REPLACE.workers.dev">
-    <span>RSVP Amani to the ColorStack Social</span>
-    <span class="go mono">Try it</span>
-  </a>
-  <p class="fine">Workers, Browser Rendering, Workers AI, Durable Objects, D1, R2 and Vectorize</p>
+  <div class="ring" id="ring" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <h1>A browser agent that compiles itself into an API</h1>
+    <p class="sub">Shortcut does a web task once in a real browser, then turns it into one direct call</p>
+    <a class="taskbox" href="https://shortcut.REPLACE.workers.dev">
+      <span class="typed"><span id="typed">RSVP Amani to the ColorStack Social</span><span class="cursor"></span></span>
+      <span class="go mono">Try it</span>
+    </a>
+    <p class="fine">Built on Workers, Browser Rendering, Workers AI, Durable Objects, D1, R2 and Vectorize</p>
+  </div>
 </header>
 
-<section class="intro">
-  <div>
-    <h2>Shortcut</h2>
-    <p>Browser agents are slow and expensive. One task takes dozens of seconds and ten or more model calls, and the agent pays that cost again on every run. When a button moves, it breaks. It never gets faster.</p>
-    <p>Under every click, the page is calling an API. Shortcut watches the first run, finds the request that did the work, and compiles it into a typed tool. The next run skips the browser.</p>
-  </div>
-  <dl class="meta">
-    <div><dt>Team</dt>
-      <dd>Amani, dashboard and write-up</dd>
-      <dd>Emmanuel, backend and platform</dd>
-      <dd>Austin, agent and compiler</dd></div>
-    <div><dt>Built for</dt><dd>Tech League, Best Use of Cloudflare</dd></div>
-    <div><dd>December 2026</dd></div>
-  </dl>
+<section class="how" id="how">
+  <h2>From a clicked task to an API call, Shortcut does the compiling</h2>
+  <ol class="cols">
+    <li>
+      <figure><img src="./img/run-live.jpg" alt="The dashboard showing the agent's first run through the Events site."></figure>
+      <span class="mono n">01</span>
+      <h3>Watch the first run</h3>
+      <p>A real browser does the task while every request the page makes is recorded.</p>
+    </li>
+    <li>
+      <figure><img src="./img/compile.jpg" alt="The compile card with a field-by-field diff of two runs."></figure>
+      <span class="mono n">02</span>
+      <h3>Compile the request</h3>
+      <p>Two runs with different inputs show which fields are parameters. The result is a typed, verified tool.</p>
+    </li>
+    <li>
+      <figure><img src="./img/fast.jpg" alt="A fast-path answer from the compiled tool, with no browser."></figure>
+      <span class="mono n">03</span>
+      <h3>Call it directly</h3>
+      <p>The next run skips the browser. If the site changes, Shortcut recompiles on its own.</p>
+    </li>
+  </ol>
 </section>
 
-<figure class="panel diagram">
-  <img src="./architecture.svg" alt="Architecture: the dashboard talks to an App Worker. The Worker starts a Run Durable Object, which drives Browser Rendering against the demo sites, asks Workers AI for each action, writes screenshots to R2 and saves verified tools to D1. On the fast path, the App Worker matches the task with Vectorize, loads the tool from D1, and calls the demo site's API directly.">
-</figure>
+<section class="cta">
+  <h2>Read how we built it</h2>
+  <p>The problem, the compiler, the diagrams, and what every Cloudflare product does in it.</p>
+  <div class="cta-row">
+    <a class="button" href="./writeup.html">Read the write-up</a>
+    <a class="ghost" href="https://REPLACE-SUBMISSION-LINK">View our submission</a>
+    <a class="ghost" href="https://shortcut.REPLACE.workers.dev">Open the app</a>
+  </div>
+</section>
 
-<article class="read">
-  <section>
-    <h2>The numbers</h2>
-    <p>Same task, both paths running at once on the live demo.</p>
-    <table>
-      <thead><tr><th></th><th>Browser agent</th><th>Compiled tool</th></tr></thead>
-      <tbody>
-        <tr><td>Time</td><td class="mono">[slow ms]</td><td class="mono">[fast ms]</td></tr>
-        <tr><td>LLM calls</td><td class="mono">[slow calls]</td><td class="mono">[fast calls]</td></tr>
-        <tr><td>Calls for the action itself</td><td class="mono">[slow calls]</td><td class="mono">0</td></tr>
-      </tbody>
-    </table>
-  </section>
+<section class="team" id="team">
+  <h2>Team</h2>
+  <div class="people">
+    <a class="person" href="https://www.linkedin.com/in/amanibobo"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.5h-2v8h2v-8zM2.6 2a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zM14.5 9c0-2.4-1.3-3.6-3-3.6-1.4 0-2 .8-2.4 1.3V5.5h-2v8h2V9.4c0-1.1.2-2.2 1.6-2.2 1.3 0 1.4 1.3 1.4 2.3v4h2.4V9z"/></svg><span><b>Amani</b><i>Design and dashboard</i></span></a>
+    <a class="person" href="https://www.linkedin.com/in/REPLACE-EMMANUEL"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.5h-2v8h2v-8zM2.6 2a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zM14.5 9c0-2.4-1.3-3.6-3-3.6-1.4 0-2 .8-2.4 1.3V5.5h-2v8h2V9.4c0-1.1.2-2.2 1.6-2.2 1.3 0 1.4 1.3 1.4 2.3v4h2.4V9z"/></svg><span><b>Emmanuel</b><i>Backend and platform</i></span></a>
+    <a class="person" href="https://www.linkedin.com/in/REPLACE-AUSTIN"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.5h-2v8h2v-8zM2.6 2a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zM14.5 9c0-2.4-1.3-3.6-3-3.6-1.4 0-2 .8-2.4 1.3V5.5h-2v8h2V9.4c0-1.1.2-2.2 1.6-2.2 1.3 0 1.4 1.3 1.4 2.3v4h2.4V9z"/></svg><span><b>Austin</b><i>Agent and compiler</i></span></a>
+  </div>
+</section>
 
-  <section id="how">
-    <h2>How it works</h2>
-    <ol class="steps">
-      <li><span class="mono">01</span><div><h3>Watch</h3><p>A Durable Object drives a real browser through Browser Rendering. Each step, a Workers AI model sees the page's buttons and fields and picks one action. Every fetch the page makes is recorded.</p></div></li>
-      <li><span class="mono">02</span><div><h3>Find the key request</h3><p>Images, scripts and analytics are dropped. The request whose response holds the answer, and whose body holds values from the task, wins. Requests that feed it, like a CSRF token, become prereqs.</p></div></li>
-      <li><span class="mono">03</span><div><h3>Compile</h3><p>The agent runs the task again with different inputs. Fields that changed are parameters, fields that stayed the same are constants, and fields filled from a prereq are derived. The model only names them.</p></div></li>
-      <li><span class="mono">04</span><div><h3>Verify</h3><p>The tool is replayed with the original inputs and called once with new ones. Only tools that pass both are saved and used.</p></div></li>
-      <li><span class="mono">05</span><div><h3>Take the shortcut</h3><p>A new task is matched to a verified tool with Vectorize, a small model fills in the arguments, and the Worker makes the call. No browser, and no model call for the action.</p></div></li>
-      <li><span class="mono">06</span><div><h3>Heal</h3><p>If a compiled call fails, Shortcut goes back to the browser, recompiles, and saves a new version next to the old one.</p></div></li>
-    </ol>
-  </section>
-</article>
+<footer class="foot">
+  <span>Amani, Emmanuel and Austin</span>
+  <span>Tech League, Best Use of Cloudflare</span>
+</footer>
 
-<figure class="panel video" id="demo">
-  <span class="fine">[demo video]</span>
-</figure>
-
-<article class="read">
-  <section id="stack">
-    <h2>Built on Cloudflare</h2>
-    <dl class="stack">
-      <div><dt>Workers</dt><dd>The app API, the dashboard, the fast-path executor, and both demo sites.</dd></div>
-      <div><dt>Browser Rendering</dt><dd>The real browser the agent drives on the slow path.</dd></div>
-      <div><dt>Workers AI</dt><dd>Llama 3.3 70B for agent steps and compiling, Llama 3.1 8B for routing, bge-base for embeddings.</dd></div>
-      <div><dt>Durable Objects</dt><dd>One per run. Drives the agent and streams events to the dashboard over a WebSocket.</dd></div>
-      <div><dt>D1</dt><dd>Compiled tools, their versions, and run summaries.</dd></div>
-      <div><dt>R2</dt><dd>A screenshot of every step and the trace of every run.</dd></div>
-      <div><dt>Vectorize</dt><dd>Matches a new task to the right tool.</dd></div>
-    </dl>
-  </section>
-
-  <section>
-    <h2>Scope</h2>
-    <p>Shortcut is for teams turning their own internal web tools, or sites with public data, into APIs their agents can call. It doesn't log into accounts, store credentials, or get past bot protection. Compiled tools store templates, never captured secrets, and each tool is rate limited.</p>
-  </section>
-
-  <section>
-    <h2>What's next</h2>
-    <p>Serving every verified tool over MCP so any agent can call them, compiling flows that need several requests in order, and building tools from a team's own browser sessions without an agent run.</p>
-  </section>
-</article>
-
-<footer class="foot fine">Shortcut, built in a day on Cloudflare.</footer>
+<script src="./ring.js"></script>
 </body>
 </html>
