@@ -2,6 +2,7 @@
 
 import type { KeyRequestResult } from "../capture";
 import type { ToolSpec as ExecutorToolSpec } from "../executor";
+import type { Lookup } from "./lookup";
 
 /**
  * Template rules for the executor:
@@ -46,6 +47,8 @@ export interface InputProperty {
   description?: string;
   format?: "email";
   examples?: (string | number | boolean)[];
+  /** Where to find this value when a task only names it (an event id from the site's event list). */
+  lookup?: Lookup;
 }
 
 export type FieldRole = "param" | "constant" | "derived";

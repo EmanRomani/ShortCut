@@ -2,6 +2,7 @@
 
 import { MODELS, type Llm } from "../ai/llm";
 import type { InputSchema, ToolSpec } from "../compiler";
+import { listValues, pickFromList, type Lookup } from "../compiler/lookup";
 
 /** A verified, non-superseded tool version (one row of D1 `tools`, spec parsed). */
 export interface RoutableTool {
@@ -27,6 +28,8 @@ export interface RouteInput {
   /** TOOLS_INDEX binding. Without it (or when it has no vector for a current tool), the model picks from the tool list. */
   index?: ToolIndex;
   thresholds?: Thresholds;
+  /** Allowed origins. Lookup lists are fetched only from these. */
+  origins?: string[];
 }
 
 /** The part of the Vectorize binding the router uses (fits both Vectorize and VectorizeIndex types). */
@@ -101,7 +104,7 @@ async function matchWithModel(input: RouteInput): Promise<Match | null> {
   return tool ? { tool, matchedBy: "model" } : null;
 }
 
-async function fillArgs(llm: Llm, task: string, tool: ToolSpec): Promise<Record<string, unknown>> {
+async function fillArgs(llm: Llm, task: string, tool: ToolSpec, origins: string[] = []): Promise<Record<string, unknown>> {
   const props: Record<string, unknown> = {};
   for (const [name, p] of Object.entries(tool.inputSchema.properties)) {
     props[name] = { type: [p.type, "null"], description: p.description };
@@ -129,6 +132,21 @@ async function fillArgs(llm: Llm, task: string, tool: ToolSpec): Promise<Record<
     const shape = idShape(exampleOf(p));
     const found = shape ? [...new Set(task.match(shape) ?? [])] : [];
     if (found.length === 1) args[name] = found[0];
+  }
+  // A task names "the Hackathon Mixer"; the tool needs its id. Read the site's own list, as the agent did.
+  for (const [name, p] of Object.entries(tool.inputSchema.properties)) {
+    const lookup = (p as { lookup?: Lookup }).lookup;
+    if (!lookup || !origins.includes(new URL(lookup.url).origin)) continue;
+    try {
+      const res = await fetch(lookup.url, { headers: { accept: "application/json" }, redirect: "manual" });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const picked = pickFromList(task, data, lookup);
+      if (picked) args[name] = picked;
+      else if (!listValues(data, lookup).includes(String(args[name]))) delete args[name];
+    } catch {
+      // The list is a convenience; without it the user is asked for the value.
+    }
   }
   return args;
 }
@@ -213,7 +231,7 @@ export async function route(input: RouteInput): Promise<RouteDecision> {
 
   let raw: Record<string, unknown>;
   try {
-    raw = await fillArgs(input.llm, input.task, tool.tool);
+    raw = await fillArgs(input.llm, input.task, tool.tool, input.origins);
   } catch (err) {
     return done({ path: "confirm", ...ids, reason: `matched ${tool.tool.id} (${sim}) but filling arguments failed: ${(err as Error).message}` });
   }
