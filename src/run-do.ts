@@ -1,0 +1,229 @@
+import type { Env, RunEvent, RunTrace } from "./types";
+
+/** One instance owns the persisted trace and live event stream for one run. */
+export class RunDurableObject {
+  private readonly sockets = new Set<WebSocket>();
+
+  constructor(
+    private readonly ctx: DurableObjectState,
+    private readonly _env: Env,
+  ) {
+    this.ctx.blockConcurrencyWhile(async () => {
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS events (
+          seq INTEGER PRIMARY KEY AUTOINCREMENT,
+          payload TEXT NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS trace (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          payload TEXT NOT NULL
+        )
+      `);
+    });
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/start" && request.method === "POST") return this.start(request);
+    if (url.pathname === "/trace" && request.method === "GET") return this.getTrace();
+    if (url.pathname === "/stored-trace" && request.method === "GET") return this.getStoredTrace();
+    const screenshotMatch = url.pathname.match(/^\/screenshot\/(\d+)$/);
+    if (screenshotMatch && request.method === "GET") return this.getScreenshot(Number(screenshotMatch[1]));
+    if (url.pathname === "/ws") return this.openSocket();
+    if (url.pathname === "/emit" && request.method === "POST") return this.emitFromWorker(request);
+    if (url.pathname === "/fail" && request.method === "POST") return this.fail(request);
+    return new Response("Not found", { status: 404 });
+  }
+
+  private async start(request: Request): Promise<Response> {
+    const body = (await request.json()) as { instruction?: string; startingUrl?: string; forcedMode?: "slow" | "fast"; path?: "slow" | "fast" };
+    if (!body.instruction?.trim()) return Response.json({ error: "instruction is required" }, { status: 400 });
+    const runId = new URL(request.url).searchParams.get("runId") ?? crypto.randomUUID();
+    const trace: RunTrace = {
+      runId,
+      instruction: body.instruction.trim(),
+      startingUrl: body.startingUrl,
+      forcedMode: body.forcedMode,
+      path: body.path,
+      steps: [],
+      requests: [],
+      events: [],
+      llmCalls: 0,
+      embeddingCalls: 0,
+      createdAt: Date.now(),
+      status: "queued",
+    };
+    this.ctx.storage.sql.exec("DELETE FROM events");
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO trace (id, payload) VALUES (1, ?)", JSON.stringify(trace));
+    return Response.json({ runId, status: "queued" });
+  }
+
+  private getTrace(): Response {
+    const row = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM trace WHERE id = 1").toArray()[0];
+    return row ? Response.json(JSON.parse(row.payload)) : Response.json({ error: "run not found" }, { status: 404 });
+  }
+
+  private async getStoredTrace(): Promise<Response> {
+    const row = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM trace WHERE id = 1").toArray()[0];
+    if (!row) return Response.json({ error: "run not found" }, { status: 404 });
+    const trace = JSON.parse(row.payload) as RunTrace;
+    const stored = await this._env.SHOTS.get(`runs/${trace.runId}/trace.json`);
+    if (!stored) return Response.json({ error: `Stored trace for Run '${trace.runId}' was not found` }, { status: 404 });
+    return new Response(stored.body, { headers: { "Content-Type": "application/json" } });
+  }
+
+  private async getScreenshot(stepNumber: number): Promise<Response> {
+    const row = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM trace WHERE id = 1").toArray()[0];
+    if (!row) return Response.json({ error: "run not found" }, { status: 404 });
+    const trace = JSON.parse(row.payload) as RunTrace;
+    const object = await this._env.SHOTS.get(`runs/${trace.runId}/${stepNumber}.png`);
+    if (!object) return Response.json({ error: `Screenshot for Run '${trace.runId}', Step ${stepNumber} was not found` }, { status: 404 });
+    return new Response(object.body, { headers: { "Content-Type": "image/png" } });
+  }
+
+  private async fail(request: Request): Promise<Response> {
+    const body = await request.json().catch(() => ({})) as { reason?: string; path?: "slow" | "fast" };
+    const row = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM trace WHERE id = 1").toArray()[0];
+    if (!row) return Response.json({ error: "run not found" }, { status: 404 });
+    const trace = JSON.parse(row.payload) as RunTrace;
+    trace.status = "failed";
+    trace.path = body.path ?? trace.path;
+    trace.failureReason = body.reason ?? "run failed";
+    trace.ms = Math.max(0, Date.now() - trace.createdAt);
+    const event: RunEvent = { type: "status", runId: trace.runId, t: Date.now(), data: { status: "failed", reason: trace.failureReason } };
+    trace.events.push(event);
+    this.ctx.storage.sql.exec("INSERT INTO events (payload) VALUES (?)", JSON.stringify(event));
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO trace (id, payload) VALUES (1, ?)", JSON.stringify(trace));
+    await this._env.DB.prepare("UPDATE runs SET path = ?, status = 'failed', failure_reason = ?, ended_at = ?, elapsed_ms = ? WHERE id = ?")
+      .bind(trace.path ?? "slow", trace.failureReason, Date.now(), trace.ms, trace.runId).run();
+    await this._env.DB.prepare("INSERT OR REPLACE INTO metrics (run_id, path, elapsed_ms, llm_calls, embedding_calls, steps, outcome, failure_reason) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?)")
+      .bind(trace.runId, trace.path ?? "slow", trace.ms, trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.failureReason).run();
+    await this.persistTrace(trace);
+    this.saveTrace(trace);
+    this.broadcast(event);
+    return Response.json({ ok: true, status: trace.status });
+  }
+
+  private async emitFromWorker(request: Request): Promise<Response> {
+    const incoming = (await request.json()) as { type?: string; data?: unknown };
+    if (!incoming.type) return Response.json({ error: "event type is required" }, { status: 400 });
+    const row = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM trace WHERE id = 1").toArray()[0];
+    if (!row) return Response.json({ error: "run not found" }, { status: 404 });
+    const trace = JSON.parse(row.payload) as RunTrace;
+    const eventData = redactSensitive(incoming.data ?? {});
+    if (incoming.type === "step" && eventData && typeof eventData === "object") {
+      const step = eventData as Record<string, unknown>;
+      if (typeof step.screenshotBase64 === "string") {
+        const screenshotKey = `runs/${trace.runId}/${Number(step.n)}.png`;
+        const screenshot = Uint8Array.from(atob(step.screenshotBase64), (character) => character.charCodeAt(0));
+        const storageError = await this.putWithRetries(screenshotKey, screenshot, "image/png");
+        delete step.screenshotBase64;
+        if (storageError) step.storageError = `Could not store screenshot '${screenshotKey}': ${storageError}`;
+        else step.screenshotKey = screenshotKey;
+      }
+    }
+    const event: RunEvent = { type: incoming.type, runId: trace.runId, t: Date.now(), data: eventData };
+    trace.events.push(event);
+    if (event.type === "step") trace.steps.push(event.data);
+    if (event.type === "request") trace.requests.push(event.data);
+    if (event.type === "done") {
+      const data = event.data as { answer?: string; ms?: number; llmCalls?: number };
+      trace.status = "completed";
+      trace.answer = data.answer;
+      trace.ms = data.ms;
+      trace.llmCalls = data.llmCalls ?? trace.llmCalls;
+      const endedAt = Date.now();
+      await this._env.DB.prepare("UPDATE runs SET path = ?, status = 'completed', answer = ?, ended_at = ?, elapsed_ms = ?, llm_calls = ?, embedding_calls = ?, steps = ? WHERE id = ?")
+        .bind(trace.path ?? "slow", trace.answer ?? "", endedAt, trace.ms ?? Math.max(0, endedAt - trace.createdAt), trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.runId).run();
+      await this._env.DB.prepare("INSERT OR REPLACE INTO metrics (run_id, path, tool_id, elapsed_ms, llm_calls, embedding_calls, steps, outcome) VALUES (?, ?, NULL, ?, ?, ?, ?, 'completed')")
+        .bind(trace.runId, trace.path ?? "slow", trace.ms ?? Math.max(0, endedAt - trace.createdAt), trace.llmCalls, trace.embeddingCalls, trace.steps.length).run();
+    }
+    if (event.type === "error") {
+      trace.status = "failed";
+      const data = event.data as { stage?: string; message?: string };
+      trace.failureReason = data.message ?? "run failed";
+      trace.ms = Math.max(0, Date.now() - trace.createdAt);
+      const endedAt = Date.now();
+      await this._env.DB.prepare("UPDATE runs SET path = ?, status = 'failed', failure_reason = ?, ended_at = ?, elapsed_ms = ?, llm_calls = ?, embedding_calls = ?, steps = ? WHERE id = ?")
+        .bind(trace.path ?? "slow", trace.failureReason, endedAt, trace.ms, trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.runId).run();
+      await this._env.DB.prepare("INSERT OR REPLACE INTO metrics (run_id, path, elapsed_ms, llm_calls, embedding_calls, steps, outcome, failure_reason) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?)")
+        .bind(trace.runId, trace.path ?? "slow", trace.ms, trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.failureReason).run();
+    }
+    this.ctx.storage.sql.exec("INSERT INTO events (payload) VALUES (?)", JSON.stringify(event));
+    this.saveTrace(trace);
+    if (trace.status === "completed" || trace.status === "failed") {
+      await this.persistTrace(trace);
+      this.saveTrace(trace);
+    }
+    this.broadcast(event);
+    return Response.json({ ok: true });
+  }
+
+  private openSocket(): Response {
+    const trace = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM trace WHERE id = 1").toArray()[0];
+    if (!trace) return Response.json({ error: "run not found" }, { status: 404 });
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    this.ctx.acceptWebSocket(server);
+    this.sockets.add(server);
+    const state = JSON.parse(trace.payload) as RunTrace;
+    server.send(JSON.stringify({ type: "run_state", runId: state.runId, t: Date.now(), data: state }));
+    const backlog = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM events ORDER BY seq").toArray();
+    for (const row of backlog) server.send(row.payload);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketClose(socket: WebSocket): void {
+    this.sockets.delete(socket);
+  }
+
+  webSocketError(socket: WebSocket): void {
+    this.sockets.delete(socket);
+  }
+
+  private broadcast(event: RunEvent): void {
+    const payload = JSON.stringify(event);
+    for (const socket of this.sockets) {
+      try {
+        socket.send(payload);
+      } catch {
+        this.sockets.delete(socket);
+      }
+    }
+  }
+
+  private saveTrace(trace: RunTrace): void {
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO trace (id, payload) VALUES (1, ?)", JSON.stringify(trace));
+  }
+
+  private async persistTrace(trace: RunTrace): Promise<void> {
+    const key = `runs/${trace.runId}/trace.json`;
+    const storageError = await this.putWithRetries(key, JSON.stringify(redactSensitive(trace)), "application/json");
+    if (storageError) (trace as RunTrace & { storageError?: string }).storageError = `Could not store trace '${key}': ${storageError}`;
+  }
+
+  private async putWithRetries(key: string, value: string | Uint8Array, contentType: string): Promise<string | undefined> {
+    let lastError = "unknown storage error";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        await this._env.SHOTS.put(key, value, { httpMetadata: { contentType } });
+        return undefined;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error);
+      }
+    }
+    return lastError;
+  }
+}
+
+function redactSensitive(value: unknown, key = ""): unknown {
+  if (/(authorization|cookie|token|secret|api[-_]?key|credential|password)/i.test(key)) return "[REDACTED]";
+  if (Array.isArray(value)) return value.map((item) => redactSensitive(item));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([childKey, childValue]) => [childKey, redactSensitive(childValue, childKey)]));
+  }
+  return value;
+}

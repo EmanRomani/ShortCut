@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "shortcut-demo-site",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "SETTINGS", "class_name": "DemoSettings" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DemoSettings"] }]
+}
