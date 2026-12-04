@@ -620,7 +620,7 @@ function render() {
   const home = $("#home");
   const homeHtml = state.view === "home" ? homeView() : "";
   // Only swap the markup when it changed, so hover states and the buddy's animations don't restart on every event.
-  if (home.dataset.html !== homeHtml && !home.contains(document.activeElement)) {
+  if (home.dataset.html !== homeHtml && (state.view !== "home" || !home.contains(document.activeElement))) {
     home.innerHTML = homeHtml;
     home.dataset.html = homeHtml;
   }
@@ -779,7 +779,7 @@ function wire() {
     schedule();
   });
   document.addEventListener("keydown", (e) => {
-    if (state.view !== "home" || e.target.closest("input, textarea, select")) return;
+    if (state.view !== "home" || e.target.closest("input, textarea, select, dialog")) return;
     if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); moveSelection(1); }
     else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); moveSelection(-1); }
     else if (e.key === "Enter") {
