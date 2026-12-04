@@ -50,7 +50,11 @@ function liveSource(onEvent) {
       return res.ok ? res.json() : [];
     },
     callTool: (id, args) => post(`/api/tools/${encodeURIComponent(id)}/call`, { args }),
-    shotUrl: (key) => `/api/shots/${key}`,
+    shotUrl: (key) => {
+      // The backend stores step screenshots at runs/{runId}/{n}.png and serves them per run.
+      const m = /^runs\/([^/]+)\/(\d+)\.png$/.exec(key);
+      return m ? `/api/runs/${encodeURIComponent(m[1])}/screenshots/${m[2]}` : `/api/shots/${key}`;
+    },
   };
 }
 

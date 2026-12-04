@@ -55,7 +55,7 @@
 		}
 	],
 	"assets": {
-		"directory": "./public",
+		"directory": "./dashboard",
 		"binding": "ASSETS",
 		"not_found_handling": "404-page"
 	}
