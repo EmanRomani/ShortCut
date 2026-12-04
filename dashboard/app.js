@@ -430,7 +430,7 @@ function homeView() {
 
 // ---------- render loop ----------
 
-// Home is the three ways in, then the task sheet, then the selected run.
+// Home is the task sheet, then the three ways in, then the selected run.
 const VIEWS = { home: runView, race: raceView, tools: toolsView };
 const CRUMB = { race: "Race", tools: "Tools" };
 
