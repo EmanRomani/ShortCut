@@ -20,6 +20,8 @@ p { margin: 0; }
 .logo { display: inline-flex; align-items: baseline; gap: 0.08em; font-family: "Plus Jakarta Sans", var(--display); font-weight: 700; letter-spacing: -0.01em; color: #2e3336; font-size: 22px; }
 .logo .mark { height: 0.8em; width: auto; position: relative; top: 0.06em; }
 .links { display: flex; gap: 30px; align-items: center; font-size: 15px; }
+.links .gh { display: grid; place-items: center; color: var(--ink, #1a1a1a); opacity: .78; transition: opacity .15s; }
+.links .gh:hover { opacity: 1; }
 .button { background: var(--ink); color: #fff; padding: 8px 26px; border-radius: 8px; }
 
 .hero { position: relative; padding: 64px 64px 64px; }
@@ -218,7 +220,7 @@ h3 { font-size: 20px; line-height: 26px; font-weight: 400; margin: 6px 0 6px; }
 
 @media (max-width: 860px) {
   .nav { padding: 16px 20px; }
-  .links a:not(.button) { display: none; }
+  .links a:not(.button):not(.gh) { display: none; }
   .hero { padding: 40px 16px 56px; }
   .hero-copy { margin-bottom: 40px; }
   .built { align-items: flex-start; text-align: left; }
