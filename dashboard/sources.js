@@ -1,5 +1,5 @@
 // Two interchangeable sources behind one interface:
-//   startTask(task, mode) -> { runId, path, toolId? }
+//   startTask(task, mode, pick?) -> { runId, path, toolId?, args?, missing? }; pick = { toolId, args } names the tool
 //   race(task)            -> { slowRunId, fastRunId }
 //   listTools()           -> ToolRow[]
 //   callTool(id, args)    -> { answer, ms }
@@ -49,8 +49,8 @@ function liveSource(onEvent) {
   };
   return {
     kind: "live",
-    async startTask(task, mode) {
-      const r = await post("/api/task", { task, mode });
+    async startTask(task, mode, pick) {
+      const r = await post("/api/task", { task, mode, ...pick });
       if (r.path !== "confirm") watch(r.runId);
       return r;
     },
