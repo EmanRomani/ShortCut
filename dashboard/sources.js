@@ -1,6 +1,6 @@
 // Two interchangeable sources behind one interface:
 //   startTask(task, mode, pick?) -> { runId, path, toolId?, args?, missing? }; pick = { toolId, args } names the tool
-//   race(task)            -> { slowRunId, fastRunId }
+//   race(task, pick?)     -> { slowRunId, fastRunId }
 //   listTools()           -> ToolRow[]
 //   callTool(id, args)    -> { answer, ms }
 //   shotUrl(key)          -> image URL for an R2 screenshot key
@@ -44,7 +44,12 @@ function liveSource(onEvent) {
   };
   const post = async (path, body) => {
     const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    if (!res.ok) throw new Error(`${path} returned ${res.status}: ${await res.text()}`);
+    if (!res.ok) {
+      const text = await res.text();
+      const err = new Error(`${path} returned ${res.status}: ${text}`);
+      try { err.body = JSON.parse(text); } catch {}
+      throw err;
+    }
     return res.json();
   };
   return {
@@ -54,8 +59,8 @@ function liveSource(onEvent) {
       if (r.path !== "confirm") watch(r.runId);
       return r;
     },
-    async race(task) {
-      const r = await post("/api/race", { task });
+    async race(task, pick) {
+      const r = await post("/api/race", { task, ...pick });
       watch(r.slowRunId);
       watch(r.fastRunId);
       return r;
