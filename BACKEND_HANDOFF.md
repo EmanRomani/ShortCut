@@ -67,7 +67,7 @@ The tools responses nest compiler fields under `tool`, including `tool.id` and p
 
 `instruction` and `forcedMode` remain supported aliases. Auto mode currently queues slow runs until Austin's matcher is connected. Explicit fast/race calls need a verified `toolId` and arguments. A race submits both runs concurrently; its slow side waits for the runner integration. Without a supplied/matched tool, race returns 409 and starts neither run. Fast runs emit `fast_done`; direct tool-library calls return their result without creating a run. The executor rejects redirects instead of replaying them and checks redirect destinations against the allowlist.
 
-WebSocket snapshots already contain historical events: render the snapshot or replay the backlog, rather than appending both copies. Live reconnect after hibernation uses `ctx.getWebSockets()`.
+WebSocket snapshots already contain historical events: render the snapshot or replay the backlog, rather than appending both copies. Live reconnect after hibernation uses `ctx.getWebSockets()`. Failures reported through the internal `/fail` endpoint persist and broadcast an `error` event with `{stage,message}`, so the dashboard settles the run and displays its failure reason. These errors are also included in the replay backlog and archived trace.
 
 ## Demo tasks
 
