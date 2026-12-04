@@ -21,8 +21,7 @@
   const fbm = (x, y) => 0.55 * noise(x, y) + 0.3 * noise(x * 2.1, y * 2.1) + 0.15 * noise(x * 4.3, y * 4.3);
 
   const BLUE = ["#a9d0f4", "#bfdcf7", "#d4e8fa"];
-  const PINK = "#f4c6d2";
-  const SUN = "#f6e5a8";
+  const ORANGE = ["#f9c08f", "#fbd6b3", "#f4c6d2"];
   let cols = 0, rows = 0;
 
   function size() {
@@ -43,8 +42,9 @@
         if (cloud > 0.56) {
           // Inside a cloud: white, with a faint pink or yellow wash in a few soft patches.
           const warm = fbm(x * 0.012 - t * 0.4 + 40, y * 0.03 + 9);
-          if (warm < 0.62 || cloud > 0.64) continue;
-          g.fillStyle = fbm(x * 0.03 + 7, y * 0.05) > 0.5 ? PINK : SUN;
+          if (warm < 0.55 || cloud > 0.66) continue;
+          const tone = fbm(x * 0.03 + 7, y * 0.05);
+          g.fillStyle = ORANGE[tone > 0.58 ? 0 : tone > 0.42 ? 1 : 2];
         } else {
           g.fillStyle = BLUE[Math.min(2, Math.floor((cloud - 0.2) * 8.5))] ?? BLUE[0];
         }

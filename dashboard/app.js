@@ -297,41 +297,231 @@ function sheetSummary() {
 
 // ---------- race view ----------
 
-function raceLane(run, isFast) {
-  if (!run) return "";
-  const done = run.fast ?? run.result;
-  const shot = orderedSteps(run).at(-1);
-  const visual = isFast
-    ? `<ul class="network compact">${Object.values(run.requests).map((r) => `<li class="req kind-${r.kind}"><span class="method mono">${esc(r.method)}</span><span class="path mono">${esc(shortUrl(r.url))}</span><span class="status mono">${r.status}</span><span></span></li>`).join("") || `<li class="empty">Matching a tool</li>`}</ul>`
-    : shot
-      ? `<img class="thumb" src="${esc(source.shotUrl(shot.screenshotKey))}" alt="">`
-      : `<div class="thumb blank"><span class="spinner"></span></div>`;
-  return `<section class="lane ${isFast ? "fast" : ""} ${done ? "finished" : ""}">
-    <p class="eyebrow">${isFast ? "Compiled tool" : "Browser agent"}</p>
-    <p class="clock" data-timer="${run.id}">${fmtMs(elapsed(run))}</p>
-    <dl class="facts">
-      <div><dt>Model calls</dt><dd>${run.llmCalls}</dd></div>
-      <div><dt>Est. cost</dt><dd>${fmtUsd(cost(run.llmCalls, isFast ? "router" : "agent"))}</dd></div>
-      ${isFast ? "" : `<div><dt>Steps</dt><dd>${Object.keys(run.steps).length}</dd></div>`}
-    </dl>
-    ${visual}
-    <p class="lane-answer">${done ? esc(done.answer) : `<span class="muted">Working</span>`}</p>
-  </section>`;
-}
+// The race view is a fixed skeleton per race. paintRace() fills it in place, from events and from the clock tick,
+// so the runners, bars and feed can animate instead of being rebuilt on every event.
+const SPLIT_KEY = "shortcut-race-split";
+const EXPECTED_STEPS = 8;
+const seenAt = new Map();
+const seen = (key) => {
+  if (!seenAt.has(key)) seenAt.set(key, Date.now());
+  return seenAt.get(key);
+};
+const raceSplit = () => Math.max(28, Math.min(72, Number(localStorage.getItem(SPLIT_KEY)) || 56));
 
 function raceView() {
   if (!state.race) {
     return `<div class="blankslate"><h2>Race both paths</h2><p>Start a race from the home screen, or press Race on a row in Tasks. The browser agent and the compiled tool start at the same moment, each with its own clock.</p></div>`;
   }
+  const { slowRunId, fastRunId } = state.race;
+  const lane = (kind, name) => `<div class="track-row ${kind}" id="track-${kind}">
+      <span class="track-name">${name}</span>
+      <div class="track-line"><b class="track-fill"></b><i class="runner"></i></div>
+      <span class="track-time mono"></span>
+    </div>`;
+  return `<div class="race-view" data-race-key="${slowRunId}:${fastRunId}" style="--split:${raceSplit()}%">
+    <section class="race-top">
+      <div class="race-head">
+        <div><p class="status live" id="race-status">Racing</p><h2 class="task">${esc(state.runs[slowRunId]?.task)}</h2></div>
+        <button type="button" class="ghost" id="race-again" data-rerace hidden>Race again</button>
+      </div>
+      <div class="track">${lane("slow", "Browser agent")}${lane("fast", "Compiled tool")}</div>
+      <div class="race-verdict" id="race-verdict" hidden></div>
+    </section>
+    <div class="race-split">
+      <section class="rpane slow">
+        <header class="rpane-head">
+          <div><h3>Browser agent</h3><p>A model picks every click in a real browser</p></div>
+          <p class="rclock mono" id="clock-slow"></p>
+        </header>
+        <dl class="rfacts" id="facts-slow"></dl>
+        <div class="rframe">
+          <div class="rframe-bar"><i></i><i></i><i></i><span class="mono" id="frame-url"></span></div>
+          <div class="rframe-view" id="frame-view"><span class="spinner"></span></div>
+        </div>
+        <ol class="rfeed" id="feed-slow"></ol>
+        <p class="ranswer" id="answer-slow"></p>
+      </section>
+      <div class="race-div" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the two panes" title="Drag to resize, double-click to reset"></div>
+      <section class="rpane fast">
+        <header class="rpane-head">
+          <div><h3>Compiled tool</h3><p id="fast-sub">One direct call, no browser</p></div>
+          <p class="rclock mono" id="clock-fast"></p>
+        </header>
+        <dl class="rfacts" id="facts-fast"></dl>
+        <ol class="waterfall" id="waterfall"><li class="empty"><span class="spinner"></span>Matching a tool</li></ol>
+        <div class="rresult" id="result-fast" hidden></div>
+      </section>
+    </div>
+  </div>`;
+}
+
+const facts = (pairs) => pairs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+
+// How far along the track a run is, 0 to 1. The browser creeps between steps so the runner never sits still.
+function progress(run, isFast) {
+  if (isFast) return run.fast ? 1 : Math.min(0.85, Object.keys(run.requests).length * 0.35);
+  if (run.result) return 1;
+  const steps = orderedSteps(run).filter((s) => (s.pass ?? 1) === 1);
+  if (!steps.length) return 0.02;
+  const last = steps.at(-1);
+  const creep = Math.min(0.85, (Date.now() - seen(`${run.id}:step:${last.n}`)) / 4000);
+  return Math.min(0.95, (steps.length - 1 + creep) / EXPECTED_STEPS);
+}
+
+function paintTrack(kind, run, isFast) {
+  const row = $(`#track-${kind}`);
+  const done = isFast ? run.fast : run.result;
+  row.style.setProperty("--p", progress(run, isFast).toFixed(4));
+  row.classList.toggle("done", !!done);
+  row.querySelector(".track-time").textContent = fmtMs(elapsed(run));
+}
+
+function appendKeyed(list, key, html) {
+  if (list.querySelector(`[data-k="${key}"]`)) return false;
+  list.querySelector(".empty")?.remove();
+  list.insertAdjacentHTML("beforeend", html.replace("<li", `<li data-k="${key}"`));
+  return true;
+}
+
+function paintSlow(run) {
+  const done = run.result;
+  const steps = orderedSteps(run).filter((s) => (s.pass ?? 1) === 1);
+  const clock = $("#clock-slow");
+  clock.textContent = fmtMs(elapsed(run));
+  clock.classList.toggle("stopped", !!done);
+  $("#facts-slow").innerHTML = facts([
+    ["Steps", steps.length],
+    ["Model calls", run.llmCalls],
+    ["Est. cost", fmtUsd(cost(run.llmCalls, "agent"))],
+  ]);
+  const last = steps.at(-1);
+  if (last) {
+    $("#frame-url").textContent = shortUrl(last.url ?? "");
+    const view = $("#frame-view");
+    const src = source.shotUrl(last.screenshotKey);
+    if (view.dataset.src !== src) {
+      view.dataset.src = src;
+      view.innerHTML = `<img src="${esc(src)}" alt="">`;
+    }
+  }
+  const feed = $("#feed-slow");
+  let added = false;
+  for (const s of steps) {
+    added = appendKeyed(feed, `${s.n}`, `<li><span class="n mono">${s.n}</span><span class="what">${esc(describeAction(s))}</span></li>`) || added;
+  }
+  feed.querySelectorAll("li").forEach((li, i, all) => li.classList.toggle("now", !done && i === all.length - 1));
+  if (added) feed.lastElementChild?.scrollIntoView({ block: "nearest" });
+  $("#answer-slow").innerHTML = done ? `<span class="faint">Answer</span> ${esc(done.answer)}` : "";
+}
+
+function paintFast(run, slow) {
+  const done = run.fast;
+  const clock = $("#clock-fast");
+  clock.textContent = fmtMs(elapsed(run));
+  clock.classList.toggle("stopped", !!done);
+  $("#facts-fast").innerHTML = facts([
+    ["Requests", Object.keys(run.requests).length],
+    ["Model calls", run.llmCalls],
+    ["Est. cost", fmtUsd(cost(run.llmCalls, "router"))],
+  ]);
+  if (done) $("#fast-sub").innerHTML = `Called <code>${esc(done.toolId)}</code> directly, no browser`;
+
+  // Each request's bar runs from the previous arrival to its own, on a scale of the tool's whole run.
+  const list = $("#waterfall");
+  const reqs = Object.values(run.requests);
+  const total = done ? done.ms : Math.max(400, elapsed(run));
+  let prev = 0;
+  reqs.forEach((r, i) => {
+    const at = Math.min(total, seen(`${run.id}:req:${r.id}`) - run.startedAt);
+    const from = Math.min(prev, at);
+    prev = at;
+    const tag = r.kind === "key" ? "Key" : r.kind === "prereq" ? "Prereq" : "";
+    appendKeyed(list, r.id, `<li class="wf kind-${r.kind}" style="--from:${((from / total) * 100).toFixed(1)}%;--w:${Math.max(4, ((at - from) / total) * 100).toFixed(1)}%;--i:${i}">
+      <span class="method mono">${esc(r.method)}</span><span class="path mono">${esc(shortUrl(r.url))}</span><span class="status mono">${r.status}</span>
+      <span class="wf-track"><b></b></span><span class="tag">${tag}</span></li>`);
+  });
+
+  const box = $("#result-fast");
+  box.hidden = !done;
+  if (!done) return;
+  const behind = slow.result ? null : orderedSteps(slow).filter((s) => (s.pass ?? 1) === 1).length;
+  const lead = elapsed(slow) - done.ms;
+  if (!box.dataset.ready) {
+    box.dataset.ready = "1";
+    box.innerHTML = `<p class="eyebrow">Answer</p><p class="answer">${esc(done.answer)}</p><p class="lead" id="lead"></p>`;
+  }
+  $("#lead").innerHTML = behind != null
+    ? `Done. The browser is still on step ${Math.max(1, behind)}, <span class="mono">${fmtMs(lead)}</span> behind.`
+    : `Finished <span class="mono">${fmtMs(lead)}</span> before the browser.`;
+}
+
+function compareRow(label, slowV, fastV, fmt) {
+  const max = Math.max(slowV, fastV) || 1;
+  const w = (v) => `${Math.max(1.2, (v / max) * 100).toFixed(1)}%`;
+  return `<div class="cmp">
+    <span class="cmp-label">${label}</span>
+    <div class="cmp-bars"><span class="bar slow" style="--w:${w(slowV)}"></span><span class="bar fast" style="--w:${w(fastV)}"></span></div>
+    <span class="cmp-vals mono"><span>${fmt(slowV)}</span><span class="fast">${fmt(fastV)}</span></span>
+  </div>`;
+}
+
+function paintRace() {
+  const root = document.querySelector(".race-view");
+  if (!root || !state.race) return;
   const slow = state.runs[state.race.slowRunId];
   const fast = state.runs[state.race.fastRunId];
-  const both = slow?.result && fast?.fast;
-  const verdict = both
-    ? `<section class="verdict"><p class="big">${Math.round(slow.result.ms / fast.fast.ms)}× faster</p>
-        <p>${fmtMs(slow.result.ms)} and ${slow.result.llmCalls} model calls in the browser. ${fmtMs(fast.fast.ms)} and ${fast.fast.llmCalls} with the compiled tool, none of them for the action.</p></section>`
-    : "";
-  return `<div class="runhead"><div><p class="status ${both ? "" : "live"}">${both ? "Finished" : "Racing"}</p><h2 class="task">${esc(slow?.task)}</h2></div></div>
-    ${verdict}<div class="race">${raceLane(slow, false)}${raceLane(fast, true)}</div>`;
+  if (!slow || !fast) return;
+  paintTrack("slow", slow, false);
+  paintTrack("fast", fast, true);
+  paintSlow(slow);
+  paintFast(fast, slow);
+
+  const both = slow.result && fast.fast;
+  root.classList.toggle("finished", !!both);
+  const status = $("#race-status");
+  status.textContent = both ? "Finished" : fast.fast ? "Compiled tool finished, browser still going" : "Racing";
+  status.classList.toggle("live", !both);
+  $("#race-again").hidden = !both;
+  const verdict = $("#race-verdict");
+  if (both && verdict.hidden) {
+    verdict.hidden = false;
+    verdict.innerHTML = `<p class="big">${Math.round(slow.result.ms / fast.fast.ms)}× faster</p>
+      <div class="compare">
+        ${compareRow("Time", slow.result.ms, fast.fast.ms, fmtMs)}
+        ${compareRow("Model calls", slow.result.llmCalls, fast.fast.llmCalls, String)}
+        ${compareRow("Est. cost", cost(slow.result.llmCalls, "agent"), cost(fast.fast.llmCalls, "router"), fmtUsd)}
+      </div>`;
+  }
+}
+
+// The divider between the two panes is dragged like the side panel's, and remembered.
+function wireRaceDivider() {
+  const view = $("#view");
+  const set = (pct) => {
+    const v = Math.max(28, Math.min(72, pct));
+    view.querySelector(".race-view")?.style.setProperty("--split", `${v.toFixed(1)}%`);
+    localStorage.setItem(SPLIT_KEY, v.toFixed(1));
+  };
+  view.addEventListener("pointerdown", (e) => {
+    const bar = e.target.closest(".race-div");
+    if (!bar) return;
+    e.preventDefault();
+    bar.setPointerCapture(e.pointerId);
+    document.body.classList.add("resizing");
+    const box = bar.parentElement.getBoundingClientRect();
+    const move = (ev) => set(((ev.clientX - box.left) / box.width) * 100);
+    bar.addEventListener("pointermove", move);
+    bar.addEventListener("pointerup", () => {
+      bar.removeEventListener("pointermove", move);
+      document.body.classList.remove("resizing");
+    }, { once: true });
+  });
+  view.addEventListener("dblclick", (e) => e.target.closest(".race-div") && set(56));
+  view.addEventListener("keydown", (e) => {
+    if (!e.target.closest(".race-div")) return;
+    if (e.key === "ArrowLeft") set(raceSplit() - 3);
+    if (e.key === "ArrowRight") set(raceSplit() + 3);
+  });
 }
 
 // ---------- tool library ----------
@@ -464,6 +654,16 @@ function inspectorView() {
 }
 const CRUMB = { race: "Race", tools: "Tools" };
 
+const PLAY = `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.4-4.2a.6.6 0 000-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg>`;
+
+// Slides the mode pill under the checked option.
+function placeModePill() {
+  const label = document.querySelector(".modes label:has(input:checked)");
+  const modes = label.parentElement;
+  modes.style.setProperty("--x", `${label.offsetLeft}px`);
+  modes.style.setProperty("--w", `${label.offsetWidth}px`);
+}
+
 function render() {
   const main = $("#view");
   // Don't rebuild a view out from under someone typing in it.
@@ -476,14 +676,20 @@ function render() {
     home.innerHTML = homeHtml;
     home.dataset.html = homeHtml;
   }
-  main.innerHTML = VIEWS[state.view]();
+  const viewHtml = VIEWS[state.view]();
+  if (main.dataset.html !== viewHtml) {
+    main.innerHTML = viewHtml;
+    main.dataset.html = viewHtml;
+  }
+  if (state.view === "race") paintRace();
   const inspecting = state.view === "home" && !!selectedRow();
   document.body.classList.toggle("inspecting", inspecting);
   $("#inspector").innerHTML = inspecting ? inspectorView() : "";
   $("#rows").innerHTML = state.rows.map(sheetRow).join("");
   $("#sheet-summary").textContent = sheetSummary();
   $("#run-all").disabled = state.batch || !state.rows.some((r) => !r.runId && !r.confirm);
-  $("#run-all").textContent = state.batch ? "Running" : "Run all";
+  const runLabel = state.batch ? `<span class="spinner"></span>Running` : `${PLAY}Run all`;
+  if ($("#run-all").dataset.html !== runLabel) $("#run-all").innerHTML = $("#run-all").dataset.html = runLabel;
   $("#crumb").textContent = CRUMB[state.view] ?? "";
   $("#notice").textContent = state.notice ?? "";
 }
@@ -499,6 +705,7 @@ const schedule = () => {
 };
 
 setInterval(() => {
+  if (state.view === "race") paintRace();
   document.querySelectorAll("[data-timer]").forEach((el) => {
     const run = state.runs[el.dataset.timer];
     if (run && isLive(run)) el.textContent = fmtMs(elapsed(run));
@@ -646,6 +853,10 @@ function wire() {
       schedule();
       return;
     }
+    if (e.target.closest("[data-rerace]")) {
+      race(state.runs[state.race.slowRunId].task);
+      return;
+    }
     const choice = e.target.closest("[data-confirm]")?.dataset.confirm;
     if (choice) runRow(selectedRow(), choice);
     if (e.target.closest("[data-close]")) {
@@ -727,5 +938,8 @@ document.body.dataset.source = source.kind;
 SEED.forEach(addRow);
 wire();
 wireSplitter();
+wireRaceDivider();
+document.querySelector(".modes").addEventListener("change", placeModePill);
+new ResizeObserver(placeModePill).observe(document.querySelector(".modes"));
 refreshTools();
 render();
