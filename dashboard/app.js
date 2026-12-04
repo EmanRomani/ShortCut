@@ -226,17 +226,21 @@ function versionDiff(a, b) {
 const RACE = "race";
 const selectedRow = () => state.rows.find((r) => r.id === state.selected);
 
+function argFields(toolId, names) {
+  const props = latestVersion(toolId)?.tool.inputSchema?.properties ?? {};
+  return names.map((name) => {
+    const ex = props[name]?.examples?.filter((v) => typeof v === "string") ?? [];
+    const hint = ex.length ? `e.g. ${ex.join(", ")}` : props[name]?.description ?? "";
+    return `<label><span class="mono">${esc(name)}</span><input name="${esc(name)}" placeholder="${esc(hint)}" autocomplete="off" spellcheck="false"></label>`;
+  }).join("");
+}
+
 function runView() {
   const row = selectedRow();
   if (!row) return "";
   if (row.confirm) {
     const missing = row.missing ?? [];
-    const props = latestVersion(row.confirm)?.tool.inputSchema?.properties ?? {};
-    const fields = missing.map((name) => {
-      const ex = props[name]?.examples?.filter((v) => typeof v === "string") ?? [];
-      const hint = ex.length ? `e.g. ${ex.join(", ")}` : props[name]?.description ?? "";
-      return `<label><span class="mono">${esc(name)}</span><input name="${esc(name)}" placeholder="${esc(hint)}" autocomplete="off" spellcheck="false"></label>`;
-    }).join("");
+    const fields = argFields(row.confirm, missing);
     return `<section class="confirm">
       <p class="eyebrow">Found a match</p>
       <h2>This looks like <code>${esc(row.confirm)}</code>. Use the compiled tool?</h2>
@@ -678,7 +682,7 @@ function homeView() {
         <div class="art">${ART.race}</div>
         <h2>Race both paths</h2>
         <p>Start the browser agent and the compiled tool on the same task at the same moment, each with its own clock.</p>
-        <form class="race-form" data-race><input name="task" placeholder="Type a task to race" autocomplete="off"></form>
+        <form class="race-form" data-race><input name="task" placeholder="Type a task to race" autocomplete="off" value="${esc(state.racePending?.task ?? "")}">${state.racePending ? `<div class="confirm-args"><p>The task doesn't say ${state.racePending.missing.length === 1 ? "this one" : "these"}, so fill ${state.racePending.missing.length === 1 ? "it" : "them"} in for <code>${esc(state.racePending.toolId)}</code>:</p>${argFields(state.racePending.toolId, state.racePending.missing)}<button class="run">Race</button></div>` : ""}</form>
       </article>
       <article class="choice">
         ${buddy()}
@@ -833,10 +837,11 @@ async function runAll() {
   schedule();
 }
 
-async function race(task) {
+async function race(task, pick) {
   state.notice = null;
   try {
-    const r = await source.race(task);
+    const r = await source.race(task, pick);
+    state.racePending = null;
     const now = Date.now();
     ensureRun(r.slowRunId, { task, startedAt: now });
     ensureRun(r.fastRunId, { task, startedAt: now });
@@ -844,6 +849,14 @@ async function race(task) {
     state.view = "home";
     state.selected = RACE;
   } catch (e) {
+    const b = e.body;
+    const missing = [...(b?.missing ?? []), ...(b?.invalid ?? []).map((m) => m.split(":")[0])];
+    if (b?.toolId && missing.length) {
+      state.racePending = { task, toolId: b.toolId, args: b.args ?? {}, missing };
+      schedule();
+      requestAnimationFrame(() => document.querySelector(`.race-form [name="${missing[0]}"]`)?.focus());
+      return;
+    }
     state.notice = e.message;
   }
   schedule();
@@ -955,10 +968,22 @@ function wire() {
     const form = e.target;
     if (form.matches("[data-race]")) {
       const task = new FormData(form).get("task").trim();
-      if (task) {
+      if (!task) return;
+      const pending = state.racePending?.task === task ? state.racePending : null;
+      if (!pending) {
+        state.racePending = null;
         document.activeElement.blur();
         race(task);
+        return;
       }
+      const args = { ...pending.args };
+      for (const name of pending.missing) {
+        const input = form.querySelector(`[name="${name}"]`);
+        if (!input.value.trim()) return input.focus();
+        args[name] = input.value.trim();
+      }
+      document.activeElement.blur();
+      race(task, { toolId: pending.toolId, args });
       return;
     }
     const id = form.dataset.tool;
