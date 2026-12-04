@@ -1,28 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 580" font-family="Geist, -apple-system, system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 580" font-family="Neue Haas Display, Helvetica Neue, Helvetica, Arial, sans-serif">
   <title>Shortcut architecture on Cloudflare</title>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#4a4e57"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#5d6256"/>
     </marker>
     <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0 0 L10 5 L0 10 z" fill="#f38020"/>
     </marker>
     <style>
-      .box { fill: #fff; stroke: #d6d6d0; stroke-width: 1.2; }
-      .name { font-size: 16px; font-weight: 600; fill: #17191d; }
-      .prod { font-size: 13px; fill: #6c707a; }
-      .edge { fill: none; stroke: #4a4e57; stroke-width: 1.4; marker-end: url(#a); }
+      .box { fill: #fff; stroke: #e2e2de; stroke-width: 1; }
+      .name { font-size: 18px; font-weight: 500; fill: #1a1a1a; letter-spacing: 0.02em; }
+      .prod { font-size: 14.5px; fill: #7d8175; letter-spacing: 0.02em; }
+      .edge { fill: none; stroke: #5d6256; stroke-width: 1.4; marker-end: url(#a); }
       .fast { fill: none; stroke: #f38020; stroke-width: 2.4; marker-end: url(#f); }
-      .label { font-size: 12.5px; fill: #4a4e57; }
-      .flabel { font-size: 13px; font-weight: 600; fill: #b85d0c; }
+      .label { font-size: 14px; fill: #5d6256; letter-spacing: 0.02em; }
+      .flabel { font-size: 15px; font-weight: 500; fill: #b85d0c; letter-spacing: 0.02em; }
     </style>
   </defs>
-  <rect width="1320" height="580" fill="#f6f6f4"/>
+  <rect width="1320" height="580" fill="#f6f6f5"/>
 
   <!-- edges first so boxes sit on top -->
   <path class="edge" d="M190 312 H298" style="marker-start: url(#a)"/>
-  <text class="label" x="204" y="286">REST and</text>
-  <text class="label" x="204" y="301">WebSocket</text>
+  <text class="label" x="200" y="284">REST and</text>
+  <text class="label" x="200" y="300">WebSocket</text>
 
   <path class="edge" d="M500 285 H540 V192 H578"/>
   <text class="label" x="508" y="182">start run</text>
@@ -49,7 +49,7 @@
   <text class="label" x="508" y="380">load tool</text>
 
   <path class="fast" d="M500 312 H1138"/>
-  <text class="flabel" x="830" y="300">fast path: prereqs + one fetch, 0 LLM calls</text>
+  <text class="flabel" x="740" y="300">fast path: prereqs + one fetch, 0 LLM calls</text>
 
   <!-- boxes -->
   <rect class="box" x="20" y="270" width="170" height="84" rx="10"/>
