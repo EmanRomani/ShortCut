@@ -1,0 +1,1874 @@
+{
+  "scenarios": {
+    "first": {
+      "task": "RSVP Amani (amani@example.com) to the ColorStack Social",
+      "runs": {
+        "main": "r_8f2"
+      },
+      "events": [
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 0,
+          "data": {
+            "n": 1,
+            "action": {
+              "action": "goto",
+              "url": "https://events-demo.shortcut.workers.dev/"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_8f2/1.png",
+            "ms": 0,
+            "llmCalls": 1,
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 900,
+          "data": {
+            "id": "q11",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 1000,
+          "data": {
+            "id": "q12",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/favicon.ico",
+            "status": 200,
+            "kind": "dropped",
+            "pass": 1,
+            "reason": "not xhr or fetch"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 1300,
+          "data": {
+            "id": "q13",
+            "method": "POST",
+            "url": "https://plausible.io/api/event",
+            "status": 202,
+            "kind": "dropped",
+            "pass": 1,
+            "reason": "another domain"
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 4200,
+          "data": {
+            "n": 2,
+            "action": {
+              "action": "type",
+              "ref": 2,
+              "text": "ColorStack"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_8f2/2.png",
+            "ms": 4200,
+            "llmCalls": 2,
+            "pass": 1,
+            "label": "textbox \"Search events\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 4700,
+          "data": {
+            "id": "q14",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=ColorStack",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 8600,
+          "data": {
+            "n": 3,
+            "action": {
+              "action": "click",
+              "ref": 4
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "screenshotKey": "runs/r_8f2/3.png",
+            "ms": 8600,
+            "llmCalls": 3,
+            "pass": 1,
+            "label": "link \"ColorStack Social\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 9100,
+          "data": {
+            "id": "q15",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events/cs-social",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 9200,
+          "data": {
+            "id": "q16",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 12900,
+          "data": {
+            "n": 4,
+            "action": {
+              "action": "type",
+              "ref": 6,
+              "text": "Amani"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "screenshotKey": "runs/r_8f2/4.png",
+            "ms": 12900,
+            "llmCalls": 4,
+            "pass": 1,
+            "label": "textbox \"Name\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 16800,
+          "data": {
+            "n": 5,
+            "action": {
+              "action": "type",
+              "ref": 7,
+              "text": "amani@example.com"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "screenshotKey": "runs/r_8f2/5.png",
+            "ms": 16800,
+            "llmCalls": 5,
+            "pass": 1,
+            "label": "textbox \"Email\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 20700,
+          "data": {
+            "n": 6,
+            "action": {
+              "action": "click",
+              "ref": 8
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "screenshotKey": "runs/r_8f2/6.png",
+            "ms": 20700,
+            "llmCalls": 6,
+            "pass": 1,
+            "label": "button \"RSVP\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 21000,
+          "data": {
+            "id": "q17",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 24800,
+          "data": {
+            "n": 7,
+            "action": {
+              "action": "done",
+              "answer": "Confirmed, code CS-4821"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cs-social",
+            "screenshotKey": "runs/r_8f2/7.png",
+            "ms": 24800,
+            "llmCalls": 7,
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 25100,
+          "data": {
+            "id": "q17",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 200,
+            "kind": "key",
+            "pass": 1,
+            "reason": "response has the answer, POST on an action task, body has values from the task"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 25200,
+          "data": {
+            "id": "q16",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "prereq",
+            "pass": 1,
+            "reason": "token is sent as X-CSRF-Token"
+          }
+        },
+        {
+          "type": "done",
+          "runId": "r_8f2",
+          "t": 25400,
+          "data": {
+            "answer": "Confirmed, code CS-4821",
+            "ms": 25400,
+            "llmCalls": 7,
+            "steps": 7
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 26700,
+          "data": {
+            "n": 8,
+            "action": {
+              "action": "goto",
+              "url": "https://events-demo.shortcut.workers.dev/"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_8f2/8.png",
+            "ms": 26700,
+            "llmCalls": 8,
+            "pass": 2
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 27600,
+          "data": {
+            "id": "q21",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "status": 200,
+            "kind": "captured",
+            "pass": 2
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 27700,
+          "data": {
+            "id": "q22",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/favicon.ico",
+            "status": 200,
+            "kind": "dropped",
+            "pass": 2,
+            "reason": "not xhr or fetch"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 28000,
+          "data": {
+            "id": "q23",
+            "method": "POST",
+            "url": "https://plausible.io/api/event",
+            "status": 202,
+            "kind": "dropped",
+            "pass": 2,
+            "reason": "another domain"
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 30900,
+          "data": {
+            "n": 9,
+            "action": {
+              "action": "type",
+              "ref": 2,
+              "text": "GSU"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_8f2/9.png",
+            "ms": 30900,
+            "llmCalls": 9,
+            "pass": 2,
+            "label": "textbox \"Search events\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 31400,
+          "data": {
+            "id": "q24",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=GSU",
+            "status": 200,
+            "kind": "captured",
+            "pass": 2
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 35300,
+          "data": {
+            "n": 10,
+            "action": {
+              "action": "click",
+              "ref": 4
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_8f2/10.png",
+            "ms": 35300,
+            "llmCalls": 10,
+            "pass": 2,
+            "label": "link \"GSU AI Night\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 35800,
+          "data": {
+            "id": "q25",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events/gsu-ai-night",
+            "status": 200,
+            "kind": "captured",
+            "pass": 2
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 35900,
+          "data": {
+            "id": "q26",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "captured",
+            "pass": 2
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 39600,
+          "data": {
+            "n": 11,
+            "action": {
+              "action": "type",
+              "ref": 6,
+              "text": "Jordan"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_8f2/11.png",
+            "ms": 39600,
+            "llmCalls": 11,
+            "pass": 2,
+            "label": "textbox \"Name\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 43500,
+          "data": {
+            "n": 12,
+            "action": {
+              "action": "type",
+              "ref": 7,
+              "text": "jordan@example.com"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_8f2/12.png",
+            "ms": 43500,
+            "llmCalls": 12,
+            "pass": 2,
+            "label": "textbox \"Email\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 47400,
+          "data": {
+            "n": 13,
+            "action": {
+              "action": "click",
+              "ref": 8
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_8f2/13.png",
+            "ms": 47400,
+            "llmCalls": 13,
+            "pass": 2,
+            "label": "button \"RSVP\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 47700,
+          "data": {
+            "id": "q27",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 200,
+            "kind": "captured",
+            "pass": 2
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_8f2",
+          "t": 51500,
+          "data": {
+            "n": 14,
+            "action": {
+              "action": "done",
+              "answer": "Confirmed, code GA-1307"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_8f2/14.png",
+            "ms": 51500,
+            "llmCalls": 14,
+            "pass": 2
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 51800,
+          "data": {
+            "id": "q27",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 200,
+            "kind": "key",
+            "pass": 2,
+            "reason": "response has the answer, POST on an action task, body has values from the task"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_8f2",
+          "t": 51900,
+          "data": {
+            "id": "q26",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "prereq",
+            "pass": 2,
+            "reason": "token is sent as X-CSRF-Token"
+          }
+        },
+        {
+          "type": "compiling",
+          "runId": "r_8f2",
+          "t": 52700,
+          "data": {
+            "diff": [
+              {
+                "field": "method",
+                "run1": "POST",
+                "run2": "POST",
+                "role": "constant"
+              },
+              {
+                "field": "path",
+                "run1": "/api/rsvp",
+                "run2": "/api/rsvp",
+                "role": "constant"
+              },
+              {
+                "field": "body.eventId",
+                "run1": "cs-social",
+                "run2": "gsu-ai-night",
+                "role": "param"
+              },
+              {
+                "field": "body.name",
+                "run1": "Amani",
+                "run2": "Jordan",
+                "role": "param"
+              },
+              {
+                "field": "body.email",
+                "run1": "amani@example.com",
+                "run2": "jordan@example.com",
+                "role": "param"
+              },
+              {
+                "field": "header.content-type",
+                "run1": "application/json",
+                "run2": "application/json",
+                "role": "constant"
+              },
+              {
+                "field": "header.x-csrf-token",
+                "run1": "a91f…e07c",
+                "run2": "7c03…b2d1",
+                "role": "derived"
+              }
+            ]
+          }
+        },
+        {
+          "type": "compiled",
+          "runId": "r_8f2",
+          "t": 56200,
+          "data": {
+            "tool": {
+              "id": "events_rsvp",
+              "version": 1,
+              "domain": "events-demo.shortcut.workers.dev",
+              "description": "RSVP a person to an event by event id",
+              "prereqs": [
+                {
+                  "method": "GET",
+                  "url": "/api/csrf",
+                  "extract": {
+                    "csrf": "$.token"
+                  }
+                }
+              ],
+              "method": "POST",
+              "urlTemplate": "https://events-demo.shortcut.workers.dev/api/rsvp",
+              "headersTemplate": {
+                "content-type": "application/json",
+                "x-csrf-token": "{{csrf}}"
+              },
+              "bodyTemplate": {
+                "eventId": "{{eventId}}",
+                "name": "{{name}}",
+                "email": "{{email}}"
+              },
+              "inputSchema": {
+                "type": "object",
+                "required": [
+                  "eventId",
+                  "name",
+                  "email"
+                ],
+                "properties": {
+                  "eventId": {
+                    "type": "string",
+                    "description": "Event slug, e.g. cs-social"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              },
+              "outputPath": "$.confirmationCode",
+              "inferred": "two-run"
+            }
+          }
+        },
+        {
+          "type": "verified",
+          "runId": "r_8f2",
+          "t": 56600,
+          "data": {
+            "toolId": "events_rsvp",
+            "checks": [
+              {
+                "name": "Replay",
+                "pass": true,
+                "ms": 212
+              },
+              {
+                "name": "New input",
+                "pass": true,
+                "ms": 188
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "tracker": {
+      "task": "Track package 1Z999AA10123456784",
+      "runs": {
+        "main": "r_t19"
+      },
+      "events": [
+        {
+          "type": "step",
+          "runId": "r_t19",
+          "t": 0,
+          "data": {
+            "n": 1,
+            "action": {
+              "action": "goto",
+              "url": "https://tracker-demo.shortcut.workers.dev/"
+            },
+            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_t19/1.png",
+            "ms": 0,
+            "llmCalls": 1,
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_t19",
+          "t": 3900,
+          "data": {
+            "n": 2,
+            "action": {
+              "action": "type",
+              "ref": 1,
+              "text": "1Z999AA10123456784"
+            },
+            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_t19/2.png",
+            "ms": 3900,
+            "llmCalls": 2,
+            "pass": 1,
+            "label": "textbox \"Tracking number\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_t19",
+          "t": 7600,
+          "data": {
+            "n": 3,
+            "action": {
+              "action": "click",
+              "ref": 2
+            },
+            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_t19/3.png",
+            "ms": 7600,
+            "llmCalls": 3,
+            "pass": 1,
+            "label": "button \"Track\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_t19",
+          "t": 7900,
+          "data": {
+            "id": "t1",
+            "method": "GET",
+            "url": "https://tracker-demo.shortcut.workers.dev/api/track?id=1Z999AA10123456784",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_t19",
+          "t": 11300,
+          "data": {
+            "n": 4,
+            "action": {
+              "action": "done",
+              "answer": "Out for delivery"
+            },
+            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_t19/4.png",
+            "ms": 11300,
+            "llmCalls": 4,
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_t19",
+          "t": 11500,
+          "data": {
+            "id": "t1",
+            "method": "GET",
+            "url": "https://tracker-demo.shortcut.workers.dev/api/track?id=1Z999AA10123456784",
+            "status": 200,
+            "kind": "key",
+            "pass": 1,
+            "reason": "response has the answer, query has the tracking number from the task"
+          }
+        },
+        {
+          "type": "done",
+          "runId": "r_t19",
+          "t": 11700,
+          "data": {
+            "answer": "Out for delivery",
+            "ms": 11700,
+            "llmCalls": 4,
+            "steps": 4
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_t19",
+          "t": 12900,
+          "data": {
+            "n": 5,
+            "action": {
+              "action": "goto",
+              "url": "https://tracker-demo.shortcut.workers.dev/"
+            },
+            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_t19/5.png",
+            "ms": 12900,
+            "llmCalls": 5,
+            "pass": 2
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_t19",
+          "t": 15800,
+          "data": {
+            "n": 6,
+            "action": {
+              "action": "type",
+              "ref": 1,
+              "text": "1Z999AA10123456785"
+            },
+            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_t19/6.png",
+            "ms": 15800,
+            "llmCalls": 6,
+            "pass": 2,
+            "label": "textbox \"Tracking number\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_t19",
+          "t": 18900,
+          "data": {
+            "n": 7,
+            "action": {
+              "action": "click",
+              "ref": 2
+            },
+            "url": "https://tracker-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_t19/7.png",
+            "ms": 18900,
+            "llmCalls": 7,
+            "pass": 2,
+            "label": "button \"Track\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_t19",
+          "t": 19200,
+          "data": {
+            "id": "t2",
+            "method": "GET",
+            "url": "https://tracker-demo.shortcut.workers.dev/api/track?id=1Z999AA10123456785",
+            "status": 200,
+            "kind": "key",
+            "pass": 2
+          }
+        },
+        {
+          "type": "compiling",
+          "runId": "r_t19",
+          "t": 19900,
+          "data": {
+            "diff": [
+              {
+                "field": "method",
+                "run1": "GET",
+                "run2": "GET",
+                "role": "constant"
+              },
+              {
+                "field": "path",
+                "run1": "/api/track",
+                "run2": "/api/track",
+                "role": "constant"
+              },
+              {
+                "field": "query.id",
+                "run1": "1Z999AA10123456784",
+                "run2": "1Z999AA10123456785",
+                "role": "param"
+              }
+            ]
+          }
+        },
+        {
+          "type": "compiled",
+          "runId": "r_t19",
+          "t": 22400,
+          "data": {
+            "tool": {
+              "id": "tracker_status",
+              "version": 1,
+              "domain": "tracker-demo.shortcut.workers.dev",
+              "description": "Get the delivery status of a package by tracking number",
+              "prereqs": [],
+              "method": "GET",
+              "urlTemplate": "https://tracker-demo.shortcut.workers.dev/api/track?id={{trackingNo}}",
+              "headersTemplate": {},
+              "inputSchema": {
+                "type": "object",
+                "required": [
+                  "trackingNo"
+                ],
+                "properties": {
+                  "trackingNo": {
+                    "type": "string",
+                    "description": "UPS-style tracking number, e.g. 1Z999AA10123456784"
+                  }
+                }
+              },
+              "outputPath": "$.status",
+              "inferred": "two-run"
+            }
+          }
+        },
+        {
+          "type": "verified",
+          "runId": "r_t19",
+          "t": 22700,
+          "data": {
+            "toolId": "tracker_status",
+            "checks": [
+              {
+                "name": "Replay",
+                "pass": true,
+                "ms": 96
+              },
+              {
+                "name": "New input",
+                "pass": true,
+                "ms": 91
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "fast": {
+      "task": "RSVP Priya (priya@example.com) to the Hackathon Mixer",
+      "runs": {
+        "main": "r_c41"
+      },
+      "events": [
+        {
+          "type": "request",
+          "runId": "r_c41",
+          "t": 120,
+          "data": {
+            "id": "c1",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "prereq"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_c41",
+          "t": 290,
+          "data": {
+            "id": "c2",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 200,
+            "kind": "key"
+          }
+        },
+        {
+          "type": "fast_done",
+          "runId": "r_c41",
+          "t": 310,
+          "data": {
+            "toolId": "events_rsvp",
+            "answer": "Confirmed, code HM-0954",
+            "ms": 310,
+            "llmCalls": 2
+          }
+        }
+      ]
+    },
+    "race": {
+      "task": "RSVP Jordan (jordan@example.com) to GSU AI Night",
+      "runs": {
+        "slow": "r_slow",
+        "fast": "r_fast"
+      },
+      "events": [
+        {
+          "type": "step",
+          "runId": "r_slow",
+          "t": 0,
+          "data": {
+            "n": 1,
+            "action": {
+              "action": "goto",
+              "url": "https://events-demo.shortcut.workers.dev/"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_slow/1.png",
+            "ms": 0,
+            "llmCalls": 1,
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_fast",
+          "t": 120,
+          "data": {
+            "id": "f1",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "prereq"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_fast",
+          "t": 290,
+          "data": {
+            "id": "f2",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 200,
+            "kind": "key"
+          }
+        },
+        {
+          "type": "fast_done",
+          "runId": "r_fast",
+          "t": 310,
+          "data": {
+            "toolId": "events_rsvp",
+            "answer": "Confirmed, code GA-5512",
+            "ms": 310,
+            "llmCalls": 2
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 900,
+          "data": {
+            "id": "s1",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 1000,
+          "data": {
+            "id": "s2",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/favicon.ico",
+            "status": 200,
+            "kind": "dropped",
+            "pass": 1,
+            "reason": "not xhr or fetch"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 1300,
+          "data": {
+            "id": "s3",
+            "method": "POST",
+            "url": "https://plausible.io/api/event",
+            "status": 202,
+            "kind": "dropped",
+            "pass": 1,
+            "reason": "another domain"
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_slow",
+          "t": 4200,
+          "data": {
+            "n": 2,
+            "action": {
+              "action": "type",
+              "ref": 2,
+              "text": "GSU"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_slow/2.png",
+            "ms": 4200,
+            "llmCalls": 2,
+            "pass": 1,
+            "label": "textbox \"Search events\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 4700,
+          "data": {
+            "id": "s4",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=GSU",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_slow",
+          "t": 8600,
+          "data": {
+            "n": 3,
+            "action": {
+              "action": "click",
+              "ref": 4
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_slow/3.png",
+            "ms": 8600,
+            "llmCalls": 3,
+            "pass": 1,
+            "label": "link \"GSU AI Night\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 9100,
+          "data": {
+            "id": "s5",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events/gsu-ai-night",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 9200,
+          "data": {
+            "id": "s6",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_slow",
+          "t": 12900,
+          "data": {
+            "n": 4,
+            "action": {
+              "action": "type",
+              "ref": 6,
+              "text": "Jordan"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_slow/4.png",
+            "ms": 12900,
+            "llmCalls": 4,
+            "pass": 1,
+            "label": "textbox \"Name\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_slow",
+          "t": 16800,
+          "data": {
+            "n": 5,
+            "action": {
+              "action": "type",
+              "ref": 7,
+              "text": "jordan@example.com"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_slow/5.png",
+            "ms": 16800,
+            "llmCalls": 5,
+            "pass": 1,
+            "label": "textbox \"Email\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_slow",
+          "t": 20700,
+          "data": {
+            "n": 6,
+            "action": {
+              "action": "click",
+              "ref": 8
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_slow/6.png",
+            "ms": 20700,
+            "llmCalls": 6,
+            "pass": 1,
+            "label": "button \"RSVP\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 21000,
+          "data": {
+            "id": "s7",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_slow",
+          "t": 24800,
+          "data": {
+            "n": 7,
+            "action": {
+              "action": "done",
+              "answer": "Confirmed, code GA-2290"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/gsu-ai-night",
+            "screenshotKey": "runs/r_slow/7.png",
+            "ms": 24800,
+            "llmCalls": 7,
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 25100,
+          "data": {
+            "id": "s7",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 200,
+            "kind": "key",
+            "pass": 1,
+            "reason": "response has the answer, POST on an action task, body has values from the task"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_slow",
+          "t": 25200,
+          "data": {
+            "id": "s6",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "prereq",
+            "pass": 1,
+            "reason": "token is sent as X-CSRF-Token"
+          }
+        },
+        {
+          "type": "done",
+          "runId": "r_slow",
+          "t": 25400,
+          "data": {
+            "answer": "Confirmed, code GA-2290",
+            "ms": 25400,
+            "llmCalls": 7,
+            "steps": 7
+          }
+        }
+      ]
+    },
+    "heal": {
+      "task": "RSVP Sam (sam@example.com) to the Cloudflare Workshop",
+      "runs": {
+        "main": "r_h07"
+      },
+      "events": [
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 110,
+          "data": {
+            "id": "h0",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "prereq"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 140,
+          "data": {
+            "id": "h00",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/rsvp",
+            "status": 404,
+            "kind": "key"
+          }
+        },
+        {
+          "type": "fast_failed",
+          "runId": "r_h07",
+          "t": 160,
+          "data": {
+            "toolId": "events_rsvp",
+            "status": 404,
+            "body": "{\"error\":\"Not found. RSVPs moved to /api/v2/rsvp\"}"
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_h07",
+          "t": 900,
+          "data": {
+            "n": 1,
+            "action": {
+              "action": "goto",
+              "url": "https://events-demo.shortcut.workers.dev/"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_h07/1.png",
+            "ms": 900,
+            "llmCalls": 1,
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 1800,
+          "data": {
+            "id": "h1",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 1900,
+          "data": {
+            "id": "h2",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/favicon.ico",
+            "status": 200,
+            "kind": "dropped",
+            "pass": 1,
+            "reason": "not xhr or fetch"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 2200,
+          "data": {
+            "id": "h3",
+            "method": "POST",
+            "url": "https://plausible.io/api/event",
+            "status": 202,
+            "kind": "dropped",
+            "pass": 1,
+            "reason": "another domain"
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_h07",
+          "t": 5100,
+          "data": {
+            "n": 2,
+            "action": {
+              "action": "type",
+              "ref": 2,
+              "text": "Cloudflare"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_h07/2.png",
+            "ms": 5100,
+            "llmCalls": 2,
+            "pass": 1,
+            "label": "textbox \"Search events\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 5600,
+          "data": {
+            "id": "h4",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=Cloudflare",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_h07",
+          "t": 9500,
+          "data": {
+            "n": 3,
+            "action": {
+              "action": "click",
+              "ref": 4
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "screenshotKey": "runs/r_h07/3.png",
+            "ms": 9500,
+            "llmCalls": 3,
+            "pass": 1,
+            "label": "link \"Cloudflare Workshop\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 10000,
+          "data": {
+            "id": "h5",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events/cf-workshop",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 10100,
+          "data": {
+            "id": "h6",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_h07",
+          "t": 13800,
+          "data": {
+            "n": 4,
+            "action": {
+              "action": "type",
+              "ref": 6,
+              "text": "Sam"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "screenshotKey": "runs/r_h07/4.png",
+            "ms": 13800,
+            "llmCalls": 4,
+            "pass": 1,
+            "label": "textbox \"Name\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_h07",
+          "t": 17700,
+          "data": {
+            "n": 5,
+            "action": {
+              "action": "type",
+              "ref": 7,
+              "text": "sam@example.com"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "screenshotKey": "runs/r_h07/5.png",
+            "ms": 17700,
+            "llmCalls": 5,
+            "pass": 1,
+            "label": "textbox \"Email\""
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_h07",
+          "t": 21600,
+          "data": {
+            "n": 6,
+            "action": {
+              "action": "click",
+              "ref": 8
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "screenshotKey": "runs/r_h07/6.png",
+            "ms": 21600,
+            "llmCalls": 6,
+            "pass": 1,
+            "label": "button \"RSVP\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 21900,
+          "data": {
+            "id": "h7",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/v2/rsvp",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_h07",
+          "t": 25700,
+          "data": {
+            "n": 7,
+            "action": {
+              "action": "done",
+              "answer": "Confirmed, code CF-3376"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/event/cf-workshop",
+            "screenshotKey": "runs/r_h07/7.png",
+            "ms": 25700,
+            "llmCalls": 7,
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 26000,
+          "data": {
+            "id": "h7",
+            "method": "POST",
+            "url": "https://events-demo.shortcut.workers.dev/api/v2/rsvp",
+            "status": 200,
+            "kind": "key",
+            "pass": 1,
+            "reason": "response has the answer, POST on an action task, body has values from the task"
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_h07",
+          "t": 26100,
+          "data": {
+            "id": "h6",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/csrf",
+            "status": 200,
+            "kind": "prereq",
+            "pass": 1,
+            "reason": "token is sent as X-CSRF-Token"
+          }
+        },
+        {
+          "type": "done",
+          "runId": "r_h07",
+          "t": 26300,
+          "data": {
+            "answer": "Confirmed, code CF-3376",
+            "ms": 26300,
+            "llmCalls": 7,
+            "steps": 7
+          }
+        },
+        {
+          "type": "compiling",
+          "runId": "r_h07",
+          "t": 27000,
+          "data": {
+            "diff": [
+              {
+                "field": "method",
+                "run1": "POST",
+                "run2": "POST",
+                "role": "constant"
+              },
+              {
+                "field": "path",
+                "run1": "/api/rsvp",
+                "run2": "/api/v2/rsvp",
+                "role": "constant"
+              },
+              {
+                "field": "body.eventId",
+                "run1": "{{eventId}}",
+                "run2": "cf-workshop",
+                "role": "param"
+              },
+              {
+                "field": "body.name",
+                "run1": "{{name}}",
+                "run2": "Sam",
+                "role": "param"
+              },
+              {
+                "field": "body.email",
+                "run1": "{{email}}",
+                "run2": "sam@example.com",
+                "role": "param"
+              },
+              {
+                "field": "header.x-csrf-token",
+                "run1": "{{csrf}}",
+                "run2": "e4d2…91aa",
+                "role": "derived"
+              }
+            ]
+          }
+        },
+        {
+          "type": "compiled",
+          "runId": "r_h07",
+          "t": 29500,
+          "data": {
+            "tool": {
+              "id": "events_rsvp",
+              "version": 2,
+              "domain": "events-demo.shortcut.workers.dev",
+              "description": "RSVP a person to an event by event id",
+              "prereqs": [
+                {
+                  "method": "GET",
+                  "url": "/api/csrf",
+                  "extract": {
+                    "csrf": "$.token"
+                  }
+                }
+              ],
+              "method": "POST",
+              "urlTemplate": "https://events-demo.shortcut.workers.dev/api/v2/rsvp",
+              "headersTemplate": {
+                "content-type": "application/json",
+                "x-csrf-token": "{{csrf}}"
+              },
+              "bodyTemplate": {
+                "eventId": "{{eventId}}",
+                "name": "{{name}}",
+                "email": "{{email}}"
+              },
+              "inputSchema": {
+                "type": "object",
+                "required": [
+                  "eventId",
+                  "name",
+                  "email"
+                ],
+                "properties": {
+                  "eventId": {
+                    "type": "string",
+                    "description": "Event slug, e.g. cs-social"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              },
+              "outputPath": "$.confirmationCode",
+              "inferred": "single-run"
+            }
+          }
+        },
+        {
+          "type": "verified",
+          "runId": "r_h07",
+          "t": 29900,
+          "data": {
+            "toolId": "events_rsvp",
+            "checks": [
+              {
+                "name": "Replay",
+                "pass": true,
+                "ms": 204
+              },
+              {
+                "name": "New input",
+                "pass": true,
+                "ms": 197
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "failed": {
+      "task": "How many spots are left at the career fair?",
+      "runs": {
+        "main": "r_e55"
+      },
+      "events": [
+        {
+          "type": "step",
+          "runId": "r_e55",
+          "t": 0,
+          "data": {
+            "n": 1,
+            "action": {
+              "action": "goto",
+              "url": "https://events-demo.shortcut.workers.dev/"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_e55/1.png",
+            "ms": 0,
+            "llmCalls": 1,
+            "pass": 1
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_e55",
+          "t": 900,
+          "data": {
+            "id": "e1",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=",
+            "status": 200,
+            "kind": "captured",
+            "pass": 1
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_e55",
+          "t": 4100,
+          "data": {
+            "n": 2,
+            "action": {
+              "action": "type",
+              "ref": 2,
+              "text": "career"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_e55/2.png",
+            "ms": 4100,
+            "llmCalls": 2,
+            "pass": 1,
+            "label": "textbox \"Search events\""
+          }
+        },
+        {
+          "type": "request",
+          "runId": "r_e55",
+          "t": 4600,
+          "data": {
+            "id": "e2",
+            "method": "GET",
+            "url": "https://events-demo.shortcut.workers.dev/api/events?q=career",
+            "status": 200,
+            "kind": "key",
+            "pass": 1,
+            "reason": "query has a value from the task"
+          }
+        },
+        {
+          "type": "step",
+          "runId": "r_e55",
+          "t": 8200,
+          "data": {
+            "n": 3,
+            "action": {
+              "action": "done",
+              "answer": "Spring Career Fair, 41 spots left"
+            },
+            "url": "https://events-demo.shortcut.workers.dev/",
+            "screenshotKey": "runs/r_e55/3.png",
+            "ms": 8200,
+            "llmCalls": 3,
+            "pass": 1
+          }
+        },
+        {
+          "type": "done",
+          "runId": "r_e55",
+          "t": 8400,
+          "data": {
+            "answer": "Spring Career Fair, 41 spots left",
+            "ms": 8400,
+            "llmCalls": 3,
+            "steps": 3
+          }
+        },
+        {
+          "type": "compiled",
+          "runId": "r_e55",
+          "t": 9200,
+          "data": {
+            "tool": {
+              "id": "events_spots_left",
+              "version": 1,
+              "domain": "events-demo.shortcut.workers.dev",
+              "description": "Count spots left for an event by name",
+              "prereqs": [],
+              "method": "GET",
+              "urlTemplate": "https://events-demo.shortcut.workers.dev/api/events?q={{query}}",
+              "headersTemplate": {},
+              "inputSchema": {
+                "type": "object",
+                "required": [
+                  "query"
+                ],
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                }
+              },
+              "outputPath": "$.spots_left",
+              "inferred": "single-run"
+            }
+          }
+        },
+        {
+          "type": "verified",
+          "runId": "r_e55",
+          "t": 9700,
+          "data": {
+            "toolId": "events_spots_left",
+            "checks": [
+              {
+                "name": "Replay",
+                "pass": false,
+                "ms": 104
+              },
+              {
+                "name": "New input",
+                "pass": false,
+                "ms": 99
+              }
+            ]
+          }
+        },
+        {
+          "type": "error",
+          "runId": "r_e55",
+          "t": 9750,
+          "data": {
+            "stage": "verify",
+            "message": "outputPath $.spots_left is missing: the response is a list, try $[0].spots_left"
+          }
+        }
+      ]
+    }
+  },
+  "shots": {
+    "runs/r_8f2/1.png": "events-home",
+    "runs/r_8f2/2.png": "events-search",
+    "runs/r_8f2/3.png": "events-detail",
+    "runs/r_8f2/4.png": "events-name",
+    "runs/r_8f2/5.png": "events-email",
+    "runs/r_8f2/6.png": "events-confirmed",
+    "runs/r_8f2/7.png": "events-confirmed",
+    "runs/r_8f2/8.png": "events-home",
+    "runs/r_8f2/9.png": "events-search",
+    "runs/r_8f2/10.png": "events-detail",
+    "runs/r_8f2/11.png": "events-name",
+    "runs/r_8f2/12.png": "events-email",
+    "runs/r_8f2/13.png": "events-confirmed",
+    "runs/r_8f2/14.png": "events-confirmed",
+    "runs/r_t19/1.png": "tracker-home",
+    "runs/r_t19/2.png": "tracker-typed",
+    "runs/r_t19/3.png": "tracker-result",
+    "runs/r_t19/4.png": "tracker-result",
+    "runs/r_t19/5.png": "tracker-home",
+    "runs/r_t19/6.png": "tracker-typed",
+    "runs/r_t19/7.png": "tracker-result",
+    "runs/r_slow/1.png": "events-home",
+    "runs/r_slow/2.png": "events-search",
+    "runs/r_slow/3.png": "events-detail",
+    "runs/r_slow/4.png": "events-name",
+    "runs/r_slow/5.png": "events-email",
+    "runs/r_slow/6.png": "events-confirmed",
+    "runs/r_slow/7.png": "events-confirmed",
+    "runs/r_h07/1.png": "events-home",
+    "runs/r_h07/2.png": "events-search",
+    "runs/r_h07/3.png": "events-detail",
+    "runs/r_h07/4.png": "events-name",
+    "runs/r_h07/5.png": "events-email",
+    "runs/r_h07/6.png": "events-confirmed",
+    "runs/r_h07/7.png": "events-confirmed",
+    "runs/r_e55/1.png": "events-home",
+    "runs/r_e55/2.png": "events-search",
+    "runs/r_e55/3.png": "events-search"
+  }
+}
