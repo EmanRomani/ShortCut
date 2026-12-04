@@ -251,7 +251,7 @@ function pathCell(row, run) {
   if (row.confirm) return `<span class="faint">Waiting for you</span>`;
   if (!run) return `<span class="faint">Not run</span>`;
   if (run.fast) return `<span class="path-tool">Tool</span> <code>${esc(run.fast.toolId)}</code>`;
-  if (run.fastFailed) return `Tool failed, browser`;
+  if (run.fastFailed) return "Browser, healed";
   return "Browser";
 }
 
