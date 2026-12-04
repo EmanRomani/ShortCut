@@ -1,5 +1,4 @@
-// Pixel bits: the footer's dissolving edge and the nav logo that
-// comes apart on hover. Everything is drawn on tiny canvases scaled up with image-rendering: pixelated.
+// Pixel bits: the nav logo that comes apart on hover. Everything is drawn on tiny canvases scaled up with image-rendering: pixelated.
 // Wrapped so its names stay out of the global scope grid.js also uses.
 (() => {
   const INK = "#1a1a1a";
@@ -13,56 +12,6 @@
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-  }
-  const pageWidth = () => document.documentElement.clientWidth;
-
-  // ---- footer: black dashes that thin out as they rise into the white page
-  const foot = document.querySelector(".foot");
-  const edge = foot.querySelector(".edge");
-  const EDGE_CELL = 4;
-  const EDGE_ROWS = 18;
-  let edgeW = 0;
-
-  function drawEdge() {
-    if (pageWidth() === edgeW) return;
-    edgeW = pageWidth();
-    const cols = Math.ceil(edgeW / EDGE_CELL);
-    const r = mulberry(7);
-    edge.width = cols;
-    edge.height = EDGE_ROWS;
-    const g = edge.getContext("2d");
-    g.fillStyle = INK;
-    for (let y = 0; y < EDGE_ROWS; y++) {
-      const p = Math.pow(1 - y / EDGE_ROWS, 2.6);
-      const row = EDGE_ROWS - 1 - y;
-      if (y < 2) { g.fillRect(0, row, cols, 1); continue; }
-      for (let x = 0; x < cols;) {
-        if (r() < p * 0.5 + (y < EDGE_ROWS * 0.7 ? 0.004 : 0)) {
-          const len = 1 + Math.floor(r() * (1 + p * 6));
-          g.fillRect(x, row, len, 1);
-          x += len + 1 + Math.floor(r() * 2);
-        } else x += 1 + Math.floor(r() * 3);
-      }
-    }
-  }
-  drawEdge();
-
-  {
-    const layer = document.createElement("div");
-    layer.className = "foot-bits";
-    layer.setAttribute("aria-hidden", "true");
-    const r = mulberry(31);
-    for (let i = 0; i < 9; i++) {
-      const b = document.createElement("i");
-      // Keep to the page margins and the empty band between the logo and the links, clear of the text.
-      const side = i % 3;
-      b.style.left = side === 0 ? `${1 + r() * 7}%` : side === 1 ? `${92 + r() * 7}%` : `${30 + r() * 30}%`;
-      b.style.top = side === 2 ? `${14 + r() * 22}%` : `${10 + r() * 80}%`;
-      b.style.animationDelay = `${-r() * 9}s`;
-      b.style.animationDuration = `${7 + r() * 6}s`;
-      layer.appendChild(b);
-    }
-    foot.appendChild(layer);
   }
 
   // ---- the nav logo comes apart into cells and puts itself back together
@@ -180,5 +129,4 @@
     if (!still && !raf) raf = requestAnimationFrame(frame);
   }
 
-  new ResizeObserver(drawEdge).observe(document.body);
 })();
