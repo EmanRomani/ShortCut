@@ -2,7 +2,7 @@
 // Events are applied idempotently: a WebSocket that replays its backlog on reconnect is safe.
 
 export const state = {
-  view: "run",
+  view: "home",
   rows: [], // { id, task, runId, confirm: toolId | null, error }
   selected: null, // row id
   batch: false, // true while Run all works through the sheet

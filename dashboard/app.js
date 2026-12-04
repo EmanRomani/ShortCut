@@ -321,7 +321,7 @@ function raceLane(run, isFast) {
 
 function raceView() {
   if (!state.race) {
-    return `<div class="blankslate"><h2>Race both paths</h2><p>Press Race on a row in Tasks. The browser agent and the compiled tool start at the same moment, each with its own clock.</p></div>`;
+    return `<div class="blankslate"><h2>Race both paths</h2><p>Start a race from the home screen, or press Race on a row in Tasks. The browser agent and the compiled tool start at the same moment, each with its own clock.</p></div>`;
   }
   const slow = state.runs[state.race.slowRunId];
   const fast = state.runs[state.race.fastRunId];
@@ -365,21 +365,85 @@ function toolsView() {
     .join("")}</div>`;
 }
 
+// ---------- home ----------
+
+const ART = {
+  tasks: `<svg viewBox="0 0 300 180" aria-hidden="true">
+    <rect x="40" y="26" width="220" height="40" rx="20" fill="#fff" stroke="#f6c9a5" stroke-dasharray="4 4"/>
+    <circle cx="62" cy="46" r="8" fill="#fbd9bb"/><rect x="80" y="41" width="96" height="10" rx="5" fill="#fbe3cf"/><rect x="186" y="41" width="40" height="10" rx="5" fill="#ececea"/>
+    <rect x="28" y="86" width="244" height="110" rx="14" fill="#fff" stroke="#e4e4e0"/>
+    <g class="art-rows">
+      <rect x="48" y="104" width="120" height="8" rx="4" fill="#ececea"/><rect x="186" y="102" width="66" height="12" rx="3" fill="#d3d3ce"/>
+      <rect x="48" y="128" width="100" height="8" rx="4" fill="#ececea"/><rect x="186" y="128" width="12" height="8" rx="2" fill="#f38020"/>
+      <rect x="48" y="150" width="112" height="8" rx="4" fill="#ececea"/><rect x="186" y="150" width="12" height="8" rx="2" fill="#f38020"/>
+    </g>
+  </svg>`,
+  race: `<svg viewBox="0 0 300 180" aria-hidden="true">
+    <line x1="232" y1="30" x2="232" y2="150" stroke="#d3d3ce" stroke-dasharray="4 4"/>
+    <rect x="40" y="52" width="220" height="30" rx="15" fill="#fff" stroke="#e4e4e0"/>
+    <rect class="lane-slow" x="52" y="62" width="120" height="10" rx="5" fill="#d3d3ce"/>
+    <rect x="40" y="98" width="220" height="30" rx="15" fill="#fff" stroke="#f6c9a5"/>
+    <rect class="lane-fast" x="52" y="108" width="180" height="10" rx="5" fill="#f38020"/>
+    <circle cx="232" cy="113" r="11" fill="#f38020"/><path d="M227 113l3.5 3.5 6-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  tools: `<svg viewBox="0 0 300 180" aria-hidden="true">
+    <rect x="96" y="-10" width="108" height="22" rx="8" fill="none" stroke="#dcdcd7" stroke-dasharray="4 4"/>
+    <rect x="96" y="168" width="108" height="30" rx="8" fill="none" stroke="#dcdcd7" stroke-dasharray="4 4"/>
+    <rect x="-12" y="52" width="26" height="76" rx="8" fill="none" stroke="#dcdcd7" stroke-dasharray="4 4"/>
+    <rect x="286" y="52" width="26" height="76" rx="8" fill="none" stroke="#dcdcd7" stroke-dasharray="4 4"/>
+    <rect x="44" y="32" width="212" height="118" rx="12" fill="#fff" stroke="#e4e4e0"/>
+    <line x1="44" y1="54" x2="256" y2="54" stroke="#ececea"/>
+    <circle cx="58" cy="43" r="3" fill="#dcdcd7"/><circle cx="68" cy="43" r="3" fill="#dcdcd7"/><circle cx="78" cy="43" r="3" fill="#dcdcd7"/>
+    <rect x="76" y="78" width="148" height="30" rx="8" fill="#fdf1e6"/>
+    <text x="90" y="98" font-family="IBM Plex Mono, monospace" font-size="12" fill="#f38020" font-weight="500">POST</text>
+    <text x="128" y="98" font-family="IBM Plex Mono, monospace" font-size="12" fill="#1a1a1a">/api/rsvp</text>
+    <rect x="96" y="120" width="54" height="7" rx="3.5" fill="#ececea"/><rect x="156" y="120" width="48" height="7" rx="3.5" fill="#ececea"/>
+  </svg>`,
+};
+
+function homeView() {
+  const n = toolIds().length;
+  return `<section class="home">
+    <h1>Start something</h1>
+    <div class="choices">
+      <article class="choice">
+        <button class="art" data-go="run" tabindex="-1" aria-hidden="true">${ART.tasks}</button>
+        <h2>Run tasks</h2>
+        <p>Add tasks in plain English. The first one on each site runs in a real browser and becomes a tool. The rest are direct calls.</p>
+        <button class="ghost" data-go="run">Open tasks</button>
+      </article>
+      <article class="choice">
+        <div class="art">${ART.race}</div>
+        <h2>Race both paths</h2>
+        <p>Start the browser agent and the compiled tool on the same task at the same moment, each with its own clock.</p>
+        <form class="race-form" data-race><input name="task" placeholder="Type a task to race" autocomplete="off"></form>
+      </article>
+      <article class="choice">
+        <button class="art" data-go="tools" tabindex="-1" aria-hidden="true">${ART.tools}</button>
+        <h2>Call a compiled tool</h2>
+        <p>Every verified tool is a typed API. Fill in its inputs and call it directly, with no browser and no model in the loop.</p>
+        <button class="ghost" data-go="tools">${n ? `Browse ${n} ${n === 1 ? "tool" : "tools"}` : "Browse tools"}</button>
+      </article>
+    </div>
+  </section>`;
+}
+
 // ---------- render loop ----------
 
-const VIEWS = { run: runView, race: raceView, tools: toolsView };
+const VIEWS = { home: homeView, run: runView, race: raceView, tools: toolsView };
+const CRUMB = { run: "Tasks", race: "Race", tools: "Tools" };
 
 function render() {
   const main = $("#view");
-  if (state.view === "tools" && main.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  // Don't rebuild a view out from under someone typing in it.
+  if (state.view !== "run" && main.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
   document.body.dataset.view = state.view;
   main.innerHTML = VIEWS[state.view]();
   $("#rows").innerHTML = state.rows.map(sheetRow).join("");
   $("#sheet-summary").textContent = sheetSummary();
   $("#run-all").disabled = state.batch || !state.rows.some((r) => !r.runId && !r.confirm);
   $("#run-all").textContent = state.batch ? "Running" : "Run all";
-  document.querySelectorAll("nav [data-view]").forEach((b) => b.setAttribute("aria-current", b.dataset.view === state.view));
-  $("#tool-count").textContent = toolIds().length || "";
+  $("#crumb").textContent = CRUMB[state.view] ?? "";
   $("#notice").textContent = state.notice ?? "";
 }
 
@@ -518,24 +582,35 @@ function wire() {
       if (row && !row.runId && !row.confirm) runRow(row);
     } else if (e.key === "/") { e.preventDefault(); input.focus(); }
   });
-  document.querySelector("nav").addEventListener("click", (e) => {
-    const v = e.target.closest("[data-view]")?.dataset.view;
-    if (!v) return;
-    state.view = v;
-    if (v === "tools") refreshTools();
+  const logo = document.querySelector(".logo");
+  const goHome = () => {
+    state.view = "home";
     schedule();
-  });
-  document.querySelector(".logo").addEventListener("click", () => {
-    state.view = "run";
-    schedule();
-  });
+  };
+  logo.addEventListener("click", goHome);
+  logo.addEventListener("keydown", (e) => e.key === "Enter" && goHome());
   $("#view").addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]")?.dataset.go;
+    if (go) {
+      state.view = go;
+      if (go === "tools") refreshTools();
+      schedule();
+      return;
+    }
     const choice = e.target.closest("[data-confirm]")?.dataset.confirm;
     if (choice) runRow(selectedRow(), choice);
   });
   $("#view").addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.target;
+    if (form.matches("[data-race]")) {
+      const task = new FormData(form).get("task").trim();
+      if (task) {
+        document.activeElement.blur();
+        race(task);
+      }
+      return;
+    }
     const out = form.querySelector("output");
     out.textContent = "Calling";
     try {
