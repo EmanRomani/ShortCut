@@ -223,6 +223,7 @@ function versionDiff(a, b) {
     .join("")}</div>`;
 }
 
+const RACE = "race";
 const selectedRow = () => state.rows.find((r) => r.id === state.selected);
 
 function runView() {
@@ -299,41 +300,35 @@ function sheetSummary() {
 
 // The race view is a fixed skeleton per race. paintRace() fills it in place, from events and from the clock tick,
 // so the runners, bars and feed can animate instead of being rebuilt on every event.
-const SPLIT_KEY = "shortcut-race-split";
 const EXPECTED_STEPS = 8;
 const seenAt = new Map();
 const seen = (key) => {
   if (!seenAt.has(key)) seenAt.set(key, Date.now());
   return seenAt.get(key);
 };
-const raceSplit = () => Math.max(28, Math.min(72, Number(localStorage.getItem(SPLIT_KEY)) || 56));
 
 function raceView() {
-  if (!state.race) {
-    return `<div class="blankslate"><h2>Race both paths</h2><p>Start a race from the home screen, or press Race on a row in Tasks. The browser agent and the compiled tool start at the same moment, each with its own clock.</p></div>`;
-  }
   const { slowRunId, fastRunId } = state.race;
   const lane = (kind, name) => `<div class="track-row ${kind}" id="track-${kind}">
       <span class="track-name">${name}</span>
-      <div class="track-line"><b class="track-fill"></b><i class="runner"></i></div>
+      <div class="track-line"><b class="track-fill"></b><i class="runner"></i><span class="finish"></span></div>
       <span class="track-time mono"></span>
     </div>`;
-  return `<div class="race-view" data-race-key="${slowRunId}:${fastRunId}" style="--split:${raceSplit()}%">
-    <section class="race-top">
-      <div class="race-head">
-        <div><p class="status live" id="race-status">Racing</p><h2 class="task">${esc(state.runs[slowRunId]?.task)}</h2></div>
-        <button type="button" class="ghost" id="race-again" data-rerace hidden>Race again</button>
-      </div>
-      <div class="track">${lane("slow", "Browser agent")}${lane("fast", "Compiled tool")}</div>
-      <div class="race-verdict" id="race-verdict" hidden></div>
-    </section>
-    <div class="race-split">
-      <section class="rpane slow">
-        <header class="rpane-head">
-          <div><h3>Browser agent</h3><p>A model picks every click in a real browser</p></div>
-          <p class="rclock mono" id="clock-slow"></p>
-        </header>
-        <dl class="rfacts" id="facts-slow"></dl>
+  return `<div class="race-view" data-race-key="${slowRunId}:${fastRunId}">
+    <header class="race-head">
+      <div><p class="status live" id="race-status">Racing</p><h2 class="task">${esc(state.runs[slowRunId]?.task)}</h2></div>
+      <button type="button" class="ghost" id="race-again" data-rerace hidden>Race again</button>
+    </header>
+    <div class="track">${lane("fast", "Compiled tool")}${lane("slow", "Browser agent")}</div>
+    <div class="race-verdict" id="race-verdict" hidden></div>
+    <div class="lanes">
+      <section class="rlane fast">
+        <header class="rlane-head"><h3>Compiled tool</h3><p id="fast-sub">Matching the task to a tool</p></header>
+        <ol class="waterfall" id="waterfall"><li class="empty"><span class="spinner"></span>Matching a tool</li></ol>
+        <div class="rresult" id="result-fast" hidden></div>
+      </section>
+      <section class="rlane slow">
+        <header class="rlane-head"><h3>Browser agent</h3><p id="slow-sub">Opening the site</p></header>
         <div class="rframe">
           <div class="rframe-bar"><i></i><i></i><i></i><span class="mono" id="frame-url"></span></div>
           <div class="rframe-view" id="frame-view"><span class="spinner"></span></div>
@@ -341,21 +336,11 @@ function raceView() {
         <ol class="rfeed" id="feed-slow"></ol>
         <p class="ranswer" id="answer-slow"></p>
       </section>
-      <div class="race-div" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the two panes" title="Drag to resize, double-click to reset"></div>
-      <section class="rpane fast">
-        <header class="rpane-head">
-          <div><h3>Compiled tool</h3><p id="fast-sub">One direct call, no browser</p></div>
-          <p class="rclock mono" id="clock-fast"></p>
-        </header>
-        <dl class="rfacts" id="facts-fast"></dl>
-        <ol class="waterfall" id="waterfall"><li class="empty"><span class="spinner"></span>Matching a tool</li></ol>
-        <div class="rresult" id="result-fast" hidden></div>
-      </section>
     </div>
   </div>`;
 }
 
-const facts = (pairs) => pairs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+const calls = (n) => `${n} model ${n === 1 ? "call" : "calls"}`;
 
 // How far along the track a run is, 0 to 1. The browser creeps between steps so the runner never sits still.
 function progress(run, isFast) {
@@ -386,14 +371,7 @@ function appendKeyed(list, key, html) {
 function paintSlow(run) {
   const done = run.result;
   const steps = orderedSteps(run).filter((s) => (s.pass ?? 1) === 1);
-  const clock = $("#clock-slow");
-  clock.textContent = fmtMs(elapsed(run));
-  clock.classList.toggle("stopped", !!done);
-  $("#facts-slow").innerHTML = facts([
-    ["Steps", steps.length],
-    ["Model calls", run.llmCalls],
-    ["Est. cost", fmtUsd(cost(run.llmCalls, "agent"))],
-  ]);
+  if (steps.length) $("#slow-sub").textContent = `${done ? "Done in" : "Step"} ${steps.length}${done ? " steps" : ""}, ${calls(run.llmCalls)}, ${fmtUsd(cost(run.llmCalls, "agent"))}`;
   const last = steps.at(-1);
   if (last) {
     $("#frame-url").textContent = shortUrl(last.url ?? "");
@@ -410,21 +388,13 @@ function paintSlow(run) {
     added = appendKeyed(feed, `${s.n}`, `<li><span class="n mono">${s.n}</span><span class="what">${esc(describeAction(s))}</span></li>`) || added;
   }
   feed.querySelectorAll("li").forEach((li, i, all) => li.classList.toggle("now", !done && i === all.length - 1));
-  if (added) feed.lastElementChild?.scrollIntoView({ block: "nearest" });
+  if (added) feed.scrollTop = feed.scrollHeight;
   $("#answer-slow").innerHTML = done ? `<span class="faint">Answer</span> ${esc(done.answer)}` : "";
 }
 
 function paintFast(run, slow) {
   const done = run.fast;
-  const clock = $("#clock-fast");
-  clock.textContent = fmtMs(elapsed(run));
-  clock.classList.toggle("stopped", !!done);
-  $("#facts-fast").innerHTML = facts([
-    ["Requests", Object.keys(run.requests).length],
-    ["Model calls", run.llmCalls],
-    ["Est. cost", fmtUsd(cost(run.llmCalls, "router"))],
-  ]);
-  if (done) $("#fast-sub").innerHTML = `Called <code>${esc(done.toolId)}</code> directly, no browser`;
+  if (done) $("#fast-sub").innerHTML = `Called <code>${esc(done.toolId)}</code>, ${calls(run.llmCalls)}, ${fmtUsd(cost(run.llmCalls, "router"))}`;
 
   // Each request's bar runs from the previous arrival to its own, on a scale of the tool's whole run.
   const list = $("#waterfall");
@@ -435,10 +405,10 @@ function paintFast(run, slow) {
     const at = Math.min(total, seen(`${run.id}:req:${r.id}`) - run.startedAt);
     const from = Math.min(prev, at);
     prev = at;
-    const tag = r.kind === "key" ? "Key" : r.kind === "prereq" ? "Prereq" : "";
-    appendKeyed(list, r.id, `<li class="wf kind-${r.kind}" style="--from:${((from / total) * 100).toFixed(1)}%;--w:${Math.max(4, ((at - from) / total) * 100).toFixed(1)}%;--i:${i}">
-      <span class="method mono">${esc(r.method)}</span><span class="path mono">${esc(shortUrl(r.url))}</span><span class="status mono">${r.status}</span>
-      <span class="wf-track"><b></b></span><span class="tag">${tag}</span></li>`);
+    const tag = r.kind === "key" ? "Key request" : r.kind === "prereq" ? "Prereq" : r.status;
+    appendKeyed(list, r.id, `<li class="wf kind-${r.kind}" style="--from:${((from / total) * 100).toFixed(1)}%;--w:${Math.max(6, ((at - from) / total) * 100).toFixed(1)}%;--i:${i}">
+      <span class="method mono">${esc(r.method)}</span><span class="path mono">${esc(shortUrl(r.url))}</span><span class="tag">${tag}</span>
+      <span class="wf-track"><b></b></span></li>`);
   });
 
   const box = $("#result-fast");
@@ -467,7 +437,7 @@ function compareRow(label, slowV, fastV, fmt) {
 
 function paintRace() {
   const root = document.querySelector(".race-view");
-  if (!root || !state.race) return;
+  if (!root) return;
   const slow = state.runs[state.race.slowRunId];
   const fast = state.runs[state.race.fastRunId];
   if (!slow || !fast) return;
@@ -492,36 +462,6 @@ function paintRace() {
         ${compareRow("Est. cost", cost(slow.result.llmCalls, "agent"), cost(fast.fast.llmCalls, "router"), fmtUsd)}
       </div>`;
   }
-}
-
-// The divider between the two panes is dragged like the side panel's, and remembered.
-function wireRaceDivider() {
-  const view = $("#view");
-  const set = (pct) => {
-    const v = Math.max(28, Math.min(72, pct));
-    view.querySelector(".race-view")?.style.setProperty("--split", `${v.toFixed(1)}%`);
-    localStorage.setItem(SPLIT_KEY, v.toFixed(1));
-  };
-  view.addEventListener("pointerdown", (e) => {
-    const bar = e.target.closest(".race-div");
-    if (!bar) return;
-    e.preventDefault();
-    bar.setPointerCapture(e.pointerId);
-    document.body.classList.add("resizing");
-    const box = bar.parentElement.getBoundingClientRect();
-    const move = (ev) => set(((ev.clientX - box.left) / box.width) * 100);
-    bar.addEventListener("pointermove", move);
-    bar.addEventListener("pointerup", () => {
-      bar.removeEventListener("pointermove", move);
-      document.body.classList.remove("resizing");
-    }, { once: true });
-  });
-  view.addEventListener("dblclick", (e) => e.target.closest(".race-div") && set(56));
-  view.addEventListener("keydown", (e) => {
-    if (!e.target.closest(".race-div")) return;
-    if (e.key === "ArrowLeft") set(raceSplit() - 3);
-    if (e.key === "ArrowRight") set(raceSplit() + 3);
-  });
 }
 
 // ---------- tool library ----------
@@ -641,9 +581,17 @@ function homeView() {
 // ---------- render loop ----------
 
 // Home is the task sheet and the three ways in; the selected run opens in the side panel.
-const VIEWS = { home: () => "", race: raceView, tools: toolsView };
+const VIEWS = { home: () => "", tools: toolsView };
 
 function inspectorView() {
+  if (state.selected === RACE) {
+    return `<div class="insp-bar">
+    <span>Race</span>
+    <span class="insp-keys"><kbd>Esc</kbd> to close</span>
+    <button type="button" class="insp-close" data-close aria-label="Close the race">×</button>
+  </div>
+  <div class="insp-body">${raceView()}</div>`;
+  }
   const i = state.rows.findIndex((r) => r.id === state.selected);
   return `<div class="insp-bar">
     <span>Task ${i + 1} of ${state.rows.length}</span>
@@ -652,7 +600,7 @@ function inspectorView() {
   </div>
   <div class="insp-body">${runView()}</div>`;
 }
-const CRUMB = { race: "Race", tools: "Tools" };
+const CRUMB = { tools: "Tools" };
 
 const PLAY = `<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 1.8v8.4c0 .5.5.8.9.5l6.4-4.2a.6.6 0 000-1L3.9 1.3c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg>`;
 
@@ -681,10 +629,16 @@ function render() {
     main.innerHTML = viewHtml;
     main.dataset.html = viewHtml;
   }
-  if (state.view === "race") paintRace();
-  const inspecting = state.view === "home" && !!selectedRow();
+  const racing = state.selected === RACE && !!state.race;
+  const inspecting = state.view === "home" && (racing || !!selectedRow());
   document.body.classList.toggle("inspecting", inspecting);
-  $("#inspector").innerHTML = inspecting ? inspectorView() : "";
+  const panel = $("#inspector");
+  const panelHtml = inspecting ? inspectorView() : "";
+  if (panel.dataset.html !== panelHtml) {
+    panel.innerHTML = panelHtml;
+    panel.dataset.html = panelHtml;
+  }
+  if (inspecting && racing) paintRace();
   $("#rows").innerHTML = state.rows.map(sheetRow).join("");
   $("#sheet-summary").textContent = sheetSummary();
   $("#run-all").disabled = state.batch || !state.rows.some((r) => !r.runId && !r.confirm);
@@ -705,7 +659,7 @@ const schedule = () => {
 };
 
 setInterval(() => {
-  if (state.view === "race") paintRace();
+  if (state.selected === RACE) paintRace();
   document.querySelectorAll("[data-timer]").forEach((el) => {
     const run = state.runs[el.dataset.timer];
     if (run && isLive(run)) el.textContent = fmtMs(elapsed(run));
@@ -774,7 +728,8 @@ async function race(task) {
     ensureRun(r.slowRunId, { task, startedAt: now });
     ensureRun(r.fastRunId, { task, startedAt: now });
     state.race = r;
-    state.view = "race";
+    state.view = "home";
+    state.selected = RACE;
   } catch (e) {
     state.notice = e.message;
   }
@@ -938,7 +893,6 @@ document.body.dataset.source = source.kind;
 SEED.forEach(addRow);
 wire();
 wireSplitter();
-wireRaceDivider();
 document.querySelector(".modes").addEventListener("change", placeModePill);
 new ResizeObserver(placeModePill).observe(document.querySelector(".modes"));
 refreshTools();
