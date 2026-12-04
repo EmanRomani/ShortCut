@@ -1,28 +1,59 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "shortcut-app",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-12-04",
-  "workers_dev": true,
-  "vars": {
-    "ALLOWED_ORIGINS": "http://localhost:8790,http://localhost:8791,http://localhost:8792",
-    "ANALYTICS_HOSTS": "analytics.shortcut-demo.invalid"
-  },
-  "browser": { "binding": "BROWSER" },
-  "ai": { "binding": "AI" },
-  "vectorize": [{ "binding": "TOOLS_INDEX", "index_name": "shortcut-tools" }],
-  "durable_objects": {
-    "bindings": [{ "name": "RUN", "class_name": "RunDurableObject" }]
-  },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RunDurableObject"] }],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "shortcut-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "r2_buckets": [{ "binding": "SHOTS", "bucket_name": "shortcut-shots" }],
-  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page" }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "shortcut-app",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-04",
+	"workers_dev": true,
+	"vars": {
+		"ALLOWED_ORIGINS": "https://events-demo.shortcut-tech-league.workers.dev,https://tracker-demo.shortcut-tech-league.workers.dev",
+		"ANALYTICS_HOSTS": "analytics.shortcut-demo.invalid"
+	},
+	"browser": {
+		"binding": "BROWSER"
+	},
+	"ai": {
+		"binding": "AI"
+	},
+	"vectorize": [
+		{
+			"binding": "TOOLS_INDEX",
+			"index_name": "shortcut-tools"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "RUN",
+				"class_name": "RunDurableObject"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"RunDurableObject"
+			]
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "shortcut-db",
+			"database_id": "00e0a4c6-785e-417b-8d0c-ae7797c20eef",
+			"migrations_dir": "migrations",
+			"remote": true
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "SHOTS",
+			"bucket_name": "shortcut-shots"
+		}
+	],
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"not_found_handling": "404-page"
+	}
 }
