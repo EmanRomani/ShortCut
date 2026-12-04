@@ -2,6 +2,14 @@
 
 Shortcut is a Cloudflare browser-agent starter: the first run follows a website in a real browser, captures its API traffic, and aims to turn useful requests into reusable tools.
 
+## Deployed services
+
+- [App backend](https://shortcut-app.shortcut-tech-league.workers.dev) (dashboard placeholder)
+- [Events demo](https://events-demo.shortcut-tech-league.workers.dev)
+- [Tracker demo](https://tracker-demo.shortcut-tech-league.workers.dev)
+
+Health, D1 tool listing, Events listing, and package tracking were verified on the deployed services. See [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md) for API contracts and the remaining agent/dashboard integrations.
+
 ## Current framework
 
 - `src/index.ts`: task API, run lookup, tools API, allowlist validation, and static asset fallback.
@@ -12,12 +20,12 @@ Shortcut is a Cloudflare browser-agent starter: the first run follows a website 
 
 ## Run locally
 
-1. Install Node.js and run `npm install` at the repository root.
-2. In one terminal, run `npx wrangler dev` from the repository root for the app.
-3. In another terminal, run `npx wrangler dev --config wrangler.jsonc --port 8790` from `demos/site`.
-4. Open `http://localhost:8790` and try the flight search, product lookup, and API change toggle. The app allowlist already includes this local origin.
+1. Use Node.js 22.14 or newer and run `npm.cmd ci` at the repository root.
+2. Run `npm.cmd run dev` for the app.
+3. In separate terminals, run `npm.cmd run dev:events` and `npm.cmd run dev:tracker`.
+4. Open `http://localhost:8791` for Events and `http://localhost:8792` for Tracker.
 
-Before using the app API, create its D1 database, replace `REPLACE_WITH_D1_DATABASE_ID` in the root `wrangler.jsonc`, create the `shortcut-shots` R2 bucket and the `shortcut-tools` Vectorize index, then apply the D1 migration with `npx wrangler d1 migrations apply shortcut-db --local`.
+The configured database and cloud resources already exist. The app currently uses remote D1 and permits only the deployed demo origins. See the handoff's local startup section for local origin/database overrides. On shells without PowerShell's script restriction, `npm` and `npx` work in place of `npm.cmd` and `npx.cmd`.
 
 ## Integration status
 
@@ -25,4 +33,4 @@ Emmanuel's backend additions and exact integration instructions are in [BACKEND_
 
 The task endpoint validates instructions, modes, starting URLs, and allowed origins. The Run Durable Object stores trace state and streams events. The slow-path browser agent, request recorder, compiler, verifier, tool matcher, self-healing controller, MCP server, dashboard, and metrics summaries still need integration. Explicit fast runs can execute a supplied verified tool ID and arguments; a slow run remains queued for the browser-agent handoff. A race can submit both runs when supplied a verified tool ID, arguments, and starting URL.
 
-The default `ALLOWED_ORIGINS` value is for local demo work. Set it to the exact deployed demo origin before deploying Shortcut.
+`ALLOWED_ORIGINS` is configured for the two deployed demo origins.
