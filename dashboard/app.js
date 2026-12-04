@@ -407,14 +407,14 @@ function buddy() {
   return `<div class="buddy ${awake ? "awake" : ""}" aria-hidden="true">
     <svg viewBox="0 0 80 54" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <g class="body">
-        <rect x="4" y="10" width="66" height="36" rx="9" fill="#fff" stroke="#cfcfc9" stroke-width="1.5"/>
-        <path d="M4.75 20H69.25" stroke="#e8e8e4" stroke-width="1.5"/>
+        <rect x="4" y="10" width="66" height="36" rx="9" fill="#fff" stroke="#f5c49c" stroke-width="1.5"/>
+        <path d="M4.75 20H69.25" stroke="#fbe3cf" stroke-width="1.5"/>
         <circle class="led" cx="11.5" cy="15" r="1.7"/><circle cx="17" cy="15" r="1.7" fill="#dcdcd6"/><circle cx="22.5" cy="15" r="1.7" fill="#dcdcd6"/>
         <g class="shut" stroke="#1a1a1a" stroke-width="1.6"><path d="M24 30.5q2.5 2.6 5 0"/><path d="M40 30.5q2.5 2.6 5 0"/></g>
         <g class="open" fill="#1a1a1a"><circle cx="26.5" cy="31" r="1.9"/><circle cx="42.5" cy="31" r="1.9"/></g>
         <g fill="#fbe1cc"><ellipse cx="21" cy="36.5" rx="3" ry="1.7"/><ellipse cx="48" cy="36.5" rx="3" ry="1.7"/></g>
       </g>
-      <g fill="#fff" stroke="#cfcfc9" stroke-width="1.5"><path d="M20 44.5c0 3.3 2.3 5.3 5 5.3s5-2 5-5.3"/><path d="M39 44.5c0 3.3 2.3 5.3 5 5.3s5-2 5-5.3"/></g>
+      <g fill="#fff" stroke="#f5c49c" stroke-width="1.5"><path d="M20 44.5c0 3.3 2.3 5.3 5 5.3s5-2 5-5.3"/><path d="M39 44.5c0 3.3 2.3 5.3 5 5.3s5-2 5-5.3"/></g>
     </svg>
     <span class="zz"><i>z</i><i>z</i><i>z</i></span>
   </div>`;
