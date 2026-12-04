@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1d2330; background: #f7f7f5; }
+  header { background: #fff; border-bottom: 1px solid #e3e3df; padding: 18px 48px; display: flex; gap: 32px; align-items: center; }
+  header b { font-size: 19px; }
+  header span { color: #6b7080; font-size: 15px; }
+  main { max-width: 860px; margin: 40px auto; padding: 0 24px; }
+  h1 { font-size: 30px; margin: 0 0 20px; }
+  input { font: inherit; width: 100%; padding: 12px 14px; border: 1px solid #c9cac4; border-radius: 6px; background: #fff; }
+  input.focus { outline: 2px solid #3b6fd8; border-color: #3b6fd8; }
+  .row { background: #fff; border: 1px solid #e3e3df; border-radius: 8px; padding: 16px 20px; margin-top: 12px; display: flex; justify-content: space-between; }
+  .row a { color: #2a56b8; font-weight: 600; text-decoration: none; }
+  .row small { color: #6b7080; }
+  label { display: block; margin: 18px 0 6px; font-weight: 600; font-size: 14px; }
+  button { font: inherit; font-weight: 600; margin-top: 22px; padding: 12px 22px; background: #1d2330; color: #fff; border: 0; border-radius: 6px; }
+  .ok { margin-top: 22px; padding: 18px 20px; background: #e9f5ec; border: 1px solid #b8dcc1; border-radius: 8px; }
+  .meta { color: #6b7080; margin: -12px 0 20px; }
+  .card { background: #fff; border: 1px solid #e3e3df; border-radius: 8px; padding: 24px; }
+  .timeline div { padding: 8px 0; border-top: 1px solid #eee; font-size: 15px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const state = new URLSearchParams(location.search).get("s");
+const events = [
+  ["cs-social", "ColorStack Social", "Dec 6 · Student Center", 18],
+  ["gsu-ai-night", "GSU AI Night", "Dec 9 · Aderhold 210", 42],
+  ["hack-mixer", "Hackathon Mixer", "Dec 11 · Tech Square", 25],
+  ["cf-workshop", "Cloudflare Workshop", "Dec 12 · Online", 60],
+  ["career-fair", "Spring Career Fair", "Jan 22 · Ballroom", 41],
+];
+const evHeader = `<header><b>Campus Events</b><span>Browse</span><span>My RSVPs</span></header>`;
+const list = (q) => events.filter(e => !q || e[1].toLowerCase().includes(q.toLowerCase()))
+  .map(e => `<div class="row"><div><a>${e[1]}</a><br><small>${e[2]}</small></div><small>${e[3]} spots left</small></div>`).join("");
+const detail = (name, email, done) => `${evHeader}<main><h1>ColorStack Social</h1><p class="meta">Dec 6 · Student Center · 18 spots left</p>
+  <div class="card">Meet the ColorStack chapter, eat, and hear about winter internships.
+  <label>Name</label><input class="${name && !email ? "focus" : ""}" value="${name}">
+  <label>Email</label><input class="${email && !done ? "focus" : ""}" value="${email}">
+  <button>RSVP</button>
+  ${done ? `<div class="ok"><b>You're going.</b> Confirmation code CS-4821</div>` : ""}</div></main>`;
+const trHeader = `<header><b>Parcel Tracker</b></header>`;
+const track = (num, result) => `${trHeader}<main><h1>Track a package</h1><label>Tracking number</label>
+  <input class="${num && !result ? "focus" : ""}" value="${num}"><button>Track</button>
+  ${result ? `<div class="card" style="margin-top:24px"><h2 style="margin:0">Out for delivery</h2>
+  <p class="meta" style="margin:4px 0 12px">Atlanta, GA · arriving today by 8 PM</p><div class="timeline">
+  <div>Dec 4, 7:12 AM · Out for delivery · Atlanta, GA</div><div>Dec 4, 4:40 AM · Arrived at facility · Atlanta, GA</div>
+  <div>Dec 3, 9:05 PM · Departed facility · Charlotte, NC</div></div></div>` : ""}</main>`;
+const pages = {
+  "events-home": `${evHeader}<main><h1>Upcoming events</h1><input placeholder="Search events">${list("")}</main>`,
+  "events-search": `${evHeader}<main><h1>Upcoming events</h1><input class="focus" value="ColorStack">${list("ColorStack")}</main>`,
+  "events-detail": detail("", "", false),
+  "events-name": detail("Amani", "", false),
+  "events-email": detail("Amani", "amani@example.com", false),
+  "events-confirmed": detail("Amani", "amani@example.com", true),
+  "tracker-home": track("", false),
+  "tracker-typed": track("1Z999AA10123456784", false),
+  "tracker-result": track("1Z999AA10123456784", true),
+};
+document.getElementById("root").innerHTML = pages[state];
+</script>
+</body>
+</html>
