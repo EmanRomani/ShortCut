@@ -466,6 +466,7 @@ function paintRace() {
 
 // ---------- tool library ----------
 
+const SEND = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h10M8.5 4l4 4-4 4"/></svg>`;
 const CHECKS = { Replay: "Sent the recorded request again", "New input": "Called it with inputs the browser never typed" };
 
 function toolStatus(cur) {
@@ -554,7 +555,7 @@ function toolDetail(id) {
       <form data-tool="${esc(id)}" class="td-form">
         <h3>Try it</h3>
         ${fields}
-        <button class="run" ${cur.verified && call?.status !== "calling" ? "" : "disabled"}>${call?.status === "calling" ? "Calling" : "Call"}</button>
+        <button class="run call-btn" ${cur.verified && call?.status !== "calling" ? "" : "disabled"}>${call?.status === "calling" ? `<span class="spinner"></span>Calling` : `${SEND}Call ${esc(id)}`}</button>
         ${cur.verified ? "" : `<p class="faint">It failed verification, so it can't be called.</p>`}
       </form>
       <div class="td-io">
@@ -581,7 +582,7 @@ function toolsView() {
       const cur = latestVersion(id);
       const [cls, label] = toolStatus(cur);
       return `<li><button type="button" data-pick-tool="${esc(id)}" aria-current="${id === sel}">
-        <span class="mono">${esc(id)}</span>
+        <span class="tl-top"><span class="mono">${esc(id)}</span><span class="method-chip ${esc(cur.tool.method)}">${esc(cur.tool.method)}</span></span>
         <span class="tl-meta"><span class="status-text ${cls}">${label}</span><span>v${cur.version}, ${cur.uses} ${cur.uses === 1 ? "call" : "calls"}</span></span>
       </button></li>`;
     })

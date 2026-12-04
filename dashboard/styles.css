@@ -443,12 +443,18 @@ body[data-view="tools"] .mainpane {
 .tools-head h1 { font-size: 26px; font-weight: 300; letter-spacing: 0.01em; line-height: 1.2; }
 .tools-head p { margin-top: 4px; color: var(--muted); }
 .tools-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 22px; }
-.tool-list { position: sticky; top: 16px; padding: 6px; border-radius: 14px; background: rgba(255, 255, 255, 0.86); box-shadow: 0 0 0 1px var(--line); backdrop-filter: blur(6px); }
-.tool-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.tool-list button { display: grid; gap: 4px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; text-align: left; transition: background 0.2s; }
-.tool-list button:hover { background: var(--panel); }
-.tool-list button[aria-current="true"] { background: var(--panel); box-shadow: inset 2px 0 0 var(--accent); }
-.tool-list .mono { font-size: 13px; color: var(--ink); }
+.tool-list { position: sticky; top: 16px; }
+.tool-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tool-list button { display: grid; gap: 6px; width: 100%; padding: 12px 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.6); text-align: left; box-shadow: 0 0 0 1px var(--line); transition: background 0.2s, box-shadow 0.25s; }
+.tool-list button:hover { background: #fff; }
+.tool-list button[aria-current="true"] { background: #fff; box-shadow: 0 0 0 1px #dcdcd7, 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 20px rgba(0, 0, 0, 0.06); }
+.tool-list button:not([aria-current="true"]) .tl-top .mono { color: var(--muted); }
+.tool-list button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent); }
+.tl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tl-top .mono { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.method-chip { flex: none; padding: 1px 6px; border-radius: 5px; font: 500 10.5px/1.5 var(--mono); letter-spacing: 0.02em; background: var(--panel); color: var(--muted); }
+.method-chip.POST { background: var(--accent-soft); color: var(--accent-ink); }
+.method-chip.GET { background: #edf3f9; color: #3f6a94; }
 .tl-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--faint); }
 .tl-meta .status-text { gap: 6px; font-size: 12px; }
 .status-text.busy::before { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
@@ -479,7 +485,12 @@ body[data-view="tools"] .mainpane {
 .td-form input { padding: 9px 12px; border: 1px solid #e2e2de; border-radius: 9px; background: #fff; color: var(--ink); outline: 0; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s; }
 .td-form input:focus { border-color: #f1b27a; box-shadow: 0 0 0 3px rgba(243, 128, 32, 0.12); }
 .td-form input:disabled { background: var(--panel); }
-.td-form .run { justify-self: start; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 22px; border-radius: 10px; font-weight: 500; }
+.call-btn { justify-self: start; display: inline-flex; align-items: center; gap: 9px; height: 40px; margin-top: 4px; padding: 0 18px 0 16px; border-radius: 11px; font-size: 14px; font-weight: 500; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08); }
+.call-btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 4px rgba(0, 0, 0, 0.18), 0 8px 18px rgba(0, 0, 0, 0.1); }
+.call-btn:not(:disabled):hover svg { transform: translateX(2px); }
+.call-btn svg { transition: transform 0.2s; }
+.call-btn:disabled { box-shadow: none; }
+.call-btn .spinner { width: 12px; height: 12px; border-width: 1.6px; border-color: rgba(255, 255, 255, 0.35); border-top-color: #fff; }
 .td-io { display: grid; gap: 10px; min-width: 0; }
 .td-label { margin-bottom: 6px; font-size: 12px; color: var(--faint); }
 .td-req pre { margin: 0; padding: 14px 16px; border-radius: 12px; background: #fbfbfa; box-shadow: inset 0 0 0 1px var(--line); font-size: 12px; line-height: 1.7; white-space: pre-wrap; word-break: break-all; color: var(--muted); }
@@ -519,7 +530,7 @@ body[data-view="tools"] .mainpane {
 @container main (max-width: 900px) {
   .tools-grid { grid-template-columns: minmax(0, 1fr); }
   .tool-list { position: static; }
-  .tool-list ul { grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); overflow-x: auto; }
+  .tool-list ul { grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); overflow-x: auto; padding: 2px 2px 8px; }
   .td-try, .td-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
