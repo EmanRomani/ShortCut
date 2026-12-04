@@ -227,7 +227,7 @@ const selectedRow = () => state.rows.find((r) => r.id === state.selected);
 
 function runView() {
   const row = selectedRow();
-  if (!row) return state.rows.length ? `<p class="detail-hint">Select a row to see its browser, network traffic and compiled tool.</p>` : "";
+  if (!row) return "";
   if (row.confirm) {
     return `<section class="confirm">
       <p class="eyebrow">Found a match</p>
@@ -430,8 +430,18 @@ function homeView() {
 
 // ---------- render loop ----------
 
-// Home is the task sheet, then the three ways in, then the selected run.
-const VIEWS = { home: runView, race: raceView, tools: toolsView };
+// Home is the task sheet and the three ways in; the selected run opens in the side panel.
+const VIEWS = { home: () => "", race: raceView, tools: toolsView };
+
+function inspectorView() {
+  const i = state.rows.findIndex((r) => r.id === state.selected);
+  return `<div class="insp-bar">
+    <span>Task ${i + 1} of ${state.rows.length}</span>
+    <span class="insp-keys"><kbd>J</kbd> <kbd>K</kbd> to move, <kbd>Esc</kbd> to close</span>
+    <button type="button" class="insp-close" data-close aria-label="Close the run panel">×</button>
+  </div>
+  <div class="insp-body">${runView()}</div>`;
+}
 const CRUMB = { race: "Race", tools: "Tools" };
 
 function render() {
@@ -442,6 +452,9 @@ function render() {
   const home = $("#home");
   if (!home.contains(document.activeElement)) home.innerHTML = state.view === "home" ? homeView() : "";
   main.innerHTML = VIEWS[state.view]();
+  const inspecting = state.view === "home" && !!selectedRow();
+  document.body.classList.toggle("inspecting", inspecting);
+  $("#inspector").innerHTML = inspecting ? inspectorView() : "";
   $("#rows").innerHTML = state.rows.map(sheetRow).join("");
   $("#sheet-summary").textContent = sheetSummary();
   $("#run-all").disabled = state.batch || !state.rows.some((r) => !r.runId && !r.confirm);
@@ -570,6 +583,8 @@ function wire() {
     } else if (act === "race") {
       race(row.task);
       return;
+    } else if (!act && state.selected === row.id) {
+      state.selected = null;
     } else {
       state.selected = row.id;
       if (act === "run") runRow(row);
@@ -584,6 +599,7 @@ function wire() {
       const row = selectedRow();
       if (row && !row.runId && !row.confirm) runRow(row);
     } else if (e.key === "/") { e.preventDefault(); input.focus(); }
+    else if (e.key === "Escape" && state.selected) { state.selected = null; schedule(); }
   });
   const logo = document.querySelector(".logo");
   const goHome = () => {
@@ -607,6 +623,10 @@ function wire() {
     }
     const choice = e.target.closest("[data-confirm]")?.dataset.confirm;
     if (choice) runRow(selectedRow(), choice);
+    if (e.target.closest("[data-close]")) {
+      state.selected = null;
+      schedule();
+    }
   };
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -628,10 +648,45 @@ function wire() {
       out.textContent = err.message;
     }
   };
-  for (const el of [$("#home"), $("#view")]) {
+  for (const el of [$("#home"), $("#view"), $("#inspector")]) {
     el.addEventListener("click", onClick);
     el.addEventListener("submit", onSubmit);
   }
+}
+
+// The side panel's width is dragged on the splitter and remembered between visits.
+function wireSplitter() {
+  const ws = $("#workspace");
+  const bar = $("#splitter");
+  const MIN = 380;
+  const clamp = (w) => Math.round(Math.max(MIN, Math.min(ws.clientWidth - 460, w)));
+  const set = (w) => {
+    const v = clamp(w);
+    ws.style.setProperty("--insp-w", `${v}px`);
+    bar.setAttribute("aria-valuenow", v);
+    localStorage.setItem("shortcut-inspector-width", v);
+  };
+  const saved = Number(localStorage.getItem("shortcut-inspector-width"));
+  ws.style.setProperty("--insp-w", `${saved ? clamp(saved) : clamp(ws.clientWidth * 0.46)}px`);
+  bar.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    bar.setPointerCapture(e.pointerId);
+    document.body.classList.add("resizing");
+    const right = ws.getBoundingClientRect().right;
+    const move = (ev) => set(right - ev.clientX - 8);
+    const up = () => {
+      bar.removeEventListener("pointermove", move);
+      document.body.classList.remove("resizing");
+    };
+    bar.addEventListener("pointermove", move);
+    bar.addEventListener("pointerup", up, { once: true });
+  });
+  bar.addEventListener("dblclick", () => set(ws.clientWidth * 0.46));
+  bar.addEventListener("keydown", (e) => {
+    const now = $("#inspector").getBoundingClientRect().width;
+    if (e.key === "ArrowLeft") set(now + 32);
+    if (e.key === "ArrowRight") set(now - 32);
+  });
 }
 
 async function refreshTools() {
@@ -646,5 +701,6 @@ source = await pickSource((ev) => {
 document.body.dataset.source = source.kind;
 SEED.forEach(addRow);
 wire();
+wireSplitter();
 refreshTools();
 render();
