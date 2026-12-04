@@ -1,5 +1,5 @@
 // Hero grid: every tile is one recorded browser run, played back frame by frame like a clip.
-// When a run reaches its last frame it shows the request it compiled into, then starts again.
+// When a run reaches its last frame its caption says which tool it compiled into, then it starts again.
 const EPISODES = {
   events: {
     frames: ["events-home.png", "events-search.png", "events-detail.png", "events-name.png", "events-email.png", "events-confirmed.png"],
@@ -16,33 +16,36 @@ const EPISODES = {
     tool: "tracker_status",
     call: ["GET", "/api/track"],
     params: "id",
-    tasks: ["Track 1Z999AA10123456784", "Track 1Z999AA10123456785", "Track 1Z999AA10123456786"],
+    tasks: ["Track package …784", "Track package …785", "Track package …786"],
   },
 };
 
 const grid = document.getElementById("grid");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tiles = [];
-const TILE_COUNT = 40;
 
-// A fixed shuffle, so the two sites mix like a dataset instead of repeating in a visible stripe.
-const SITES = "eetetteeeteeteeettteeteteeetteeteetteete";
-for (let i = 0; i < TILE_COUNT; i++) {
-  const site = SITES[i] === "t" ? "tracker" : "events";
+// A fixed mix, so the two sites interleave like a dataset instead of repeating in a visible stripe.
+const SITES = "etetteeetetetteete";
+SITES.split("").forEach((code, i) => {
+  const site = code === "t" ? "tracker" : "events";
   const ep = EPISODES[site];
-  const task = ep.tasks[i % ep.tasks.length];
   const el = document.createElement("figure");
   el.className = "tile";
   el.dataset.site = site;
   el.innerHTML = `
-    <div class="frame">
-      <img alt="" src="./img/${ep.frames[0]}">
-      <div class="compiled"><span class="t">${ep.tool}</span><span><span class="m">${ep.call[0]}</span> ${ep.call[1]}</span><span class="p">${ep.params}</span></div>
-      <div class="hovertask">${task}</div>
-    </div>
-    <figcaption><span>run_${(0x4a1 + i * 37).toString(16)}</span><span>${site}</span></figcaption>`;
+    <div class="frame"><img alt="" src="./img/${ep.frames[0]}"></div>
+    <figcaption><span class="task">${ep.tasks[i % ep.tasks.length]}</span><span class="state"></span></figcaption>`;
   grid.appendChild(el);
-  tiles.push({ el, ep, frame: Math.floor(Math.random() * ep.frames.length), hold: 0, img: el.querySelector("img") });
+  const t = { el, ep, frame: i % ep.frames.length, hold: 0, img: el.querySelector("img"), state: el.querySelector(".state") };
+  tiles.push(t);
+  show(t);
+});
+
+function show(t) {
+  const done = t.frame >= t.ep.frames.length;
+  t.el.classList.toggle("done", done);
+  if (!done) t.img.src = `./img/${t.ep.frames[t.frame]}`;
+  t.state.innerHTML = done ? `Compiled to <code>${t.ep.tool}</code>` : `Step ${t.frame + 1} of ${t.ep.frames.length}`;
 }
 
 // Preload every frame so playback never flashes.
@@ -56,27 +59,19 @@ function step(t) {
   if (t.el === paused) return;
   if (t.hold > 0) {
     t.hold -= 1;
-    if (t.hold === 0) {
-      t.el.classList.remove("done");
-      t.frame = 0;
-      t.img.src = `./img/${t.ep.frames[0]}`;
-    }
+    if (t.hold === 0) { t.frame = 0; show(t); }
     return;
   }
   t.frame += 1;
-  if (t.frame >= t.ep.frames.length) {
-    t.el.classList.add("done");
-    t.hold = 1 + Math.floor(Math.random() * 3);
-    return;
-  }
-  t.img.src = `./img/${t.ep.frames[t.frame]}`;
+  if (t.frame >= t.ep.frames.length) t.hold = 1 + Math.floor(Math.random() * 2);
+  show(t);
 }
 
 if (!still) {
   // Advance a few random tiles each tick so the grid never moves in lockstep.
   setInterval(() => {
-    for (let k = 0; k < 7; k++) step(tiles[Math.floor(Math.random() * tiles.length)]);
-  }, 220);
+    for (let k = 0; k < 3; k++) step(tiles[Math.floor(Math.random() * tiles.length)]);
+  }, 300);
 }
 
 document.querySelectorAll(".filters button").forEach((b) =>

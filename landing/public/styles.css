@@ -39,24 +39,22 @@ h1 { font-size: 44px; line-height: 1.12; font-weight: 300; letter-spacing: 0.02e
 .runs { max-width: 1440px; margin: 0 auto; }
 .filters { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; font-size: 14px; }
 .filters .label { color: var(--muted); }
-.chips { display: flex; gap: 6px; }
-.chips button { font: inherit; font-size: 13px; letter-spacing: inherit; color: var(--body); background: #fff; border: 1px solid #dedede; border-radius: 6px; padding: 3px 12px; cursor: pointer; }
-.chips button:hover { border-color: #bdbdb8; }
-.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chips { display: flex; gap: 22px; }
+.chips button { font: inherit; font-size: 14px; letter-spacing: inherit; color: var(--faint); background: none; border: 0; border-bottom: 1px solid transparent; padding: 4px 0; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.chips button:hover { color: var(--ink); }
+.chips button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 /* The grid runs off into white instead of ending on a hard row. */
-.grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px 6px; max-height: 560px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px 14px; max-height: 620px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
 .tile { margin: 0; transition: opacity 0.25s; }
-.tile.dim { opacity: 0.16; }
-.frame { position: relative; aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; background: var(--panel); }
+.tile.dim { opacity: 0.18; }
+.frame { position: relative; aspect-ratio: 16 / 10; border-radius: 6px; overflow: hidden; background: var(--panel); }
+.frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07); pointer-events: none; transition: box-shadow 0.3s; }
 .frame img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
-.compiled { display: none; position: absolute; inset: 0; flex-direction: column; justify-content: space-between; padding: 8px 10px; background: #1a1a1a; color: #f2f2ee; font: 500 11px/1.4 var(--mono); white-space: nowrap; }
-.compiled > span { overflow: hidden; text-overflow: ellipsis; }
-.compiled .m { color: var(--accent); }
-.compiled .t, .compiled .p { color: #8e9187; font-weight: 400; font-size: 10px; }
-.tile.done .compiled { display: flex; }
-.hovertask { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 8px; background: #fff; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.3; color: var(--body); opacity: 0; transition: opacity 0.15s; }
-.tile:hover .hovertask { opacity: 1; }
-.tile figcaption { display: flex; justify-content: space-between; padding-top: 4px; font: 400 11px/1.3 var(--mono); color: var(--faint); }
+.tile figcaption { display: grid; gap: 1px; padding-top: 9px; font-size: 13px; line-height: 1.35; }
+.tile .task { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .state { color: var(--faint); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .state code { font: 11.5px var(--mono); color: #a4500a; }
+.tile.done .state::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 7px; vertical-align: 1px; }
 
 .how { max-width: 1180px; margin: 0 auto; padding: 120px 48px 40px; }
 h2 { font-size: 44px; line-height: 48px; font-weight: 300; letter-spacing: 0.01em; margin: 0 0 56px; max-width: 760px; }
@@ -223,8 +221,7 @@ h3 { font-size: 20px; line-height: 26px; font-weight: 400; margin: 6px 0 6px; }
   .built .cf { margin-top: 2px; }
   h1 { font-size: 32px; }
   .sub { font-size: 18px; margin-bottom: 28px; }
-  .grid { grid-template-columns: repeat(3, 1fr); max-height: 460px; }
-  .compiled { padding: 6px 8px; font-size: 9.5px; }
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 18px 10px; max-height: 560px; }
   .filters { flex-direction: column; align-items: flex-start; gap: 8px; }
   .how, .cta { padding: 72px 20px; }
   h2 { font-size: 32px; line-height: 36px; }
@@ -236,5 +233,5 @@ h3 { font-size: 20px; line-height: 26px; font-weight: 400; margin: 6px 0 6px; }
   .foot-bits i:nth-child(3n+1) { display: none; }
 }
 @media (min-width: 861px) and (max-width: 1200px) {
-  .grid { grid-template-columns: repeat(6, 1fr); }
+  .grid { grid-template-columns: repeat(4, 1fr); }
 }
