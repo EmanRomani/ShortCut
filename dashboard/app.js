@@ -11,24 +11,24 @@ const TOKENS = { agent: { in: 2500, out: 60 }, router: { in: 600, out: 40 } };
 const cost = (calls, kind) => (calls * (TOKENS[kind].in * PRICE[kind].in + TOKENS[kind].out * PRICE[kind].out)) / 1e6;
 
 const EXAMPLES = [
-  "RSVP Amani (amani@example.com) to the ColorStack Social",
-  "Track package 1Z999AA10123456784",
-  "RSVP Priya (priya@example.com) to the Hackathon Mixer",
-  "RSVP Jordan (jordan@example.com) to GSU AI Night",
-  "RSVP Sam (sam@example.com) to the Cloudflare Workshop",
+  ["RSVP to ColorStack Social", "RSVP Amani (amani@example.com) to the ColorStack Social"],
+  ["Track a package", "Track package 1Z999AA10123456784"],
+  ["RSVP to Hackathon Mixer", "RSVP Priya (priya@example.com) to the Hackathon Mixer"],
+  ["RSVP to GSU AI Night", "RSVP Jordan (jordan@example.com) to GSU AI Night"],
+  ["RSVP to Cloudflare Workshop", "RSVP Sam (sam@example.com) to the Cloudflare Workshop"],
 ];
 
 const PHASES = {
   starting: "Starting",
-  browsing: "Slow path, browsing",
+  browsing: "Browsing",
   done: "Slow path done",
-  learning: "Learning the shape with new inputs",
+  learning: "Learning the shape",
   compiling: "Compiling",
   verifying: "Verifying",
   verified: "Compiled and verified",
   unverified: "Verification failed",
   healing: "Fast path failed, back to the browser",
-  "fast-done": "Fast path",
+  "fast-done": "Answered by a compiled tool",
   failed: "Failed",
 };
 
@@ -48,6 +48,38 @@ const shortUrl = (url) => {
 
 let source;
 
+// ---------- stage tracker ----------
+
+// Each stage is done, active, failed or todo, read off the run's data.
+function stages(run) {
+  const steps = Object.values(run.steps);
+  const c = run.compile ?? {};
+  const checksPass = c.checks?.every((k) => k.pass);
+  const at = (done, active, failed = false) => (failed ? "failed" : done ? "done" : active ? "active" : "todo");
+  if (run.fast) {
+    return [["Match a tool", "done"], ["Call it directly", "done"]];
+  }
+  const list = [];
+  if (run.fastFailed) list.push(["Fast path failed", "failed"]);
+  const pass2 = steps.some((s) => s.pass === 2);
+  list.push(["Browse", at(!!run.result, true, !run.result && !!run.error)]);
+  if (!run.fastFailed && (pass2 || c.diff || !run.result)) list.push(["Learn the shape", at(!!c.diff || (!!c.tool && !pass2), pass2)]);
+  list.push(["Compile", at(!!c.tool, !!c.diff)]);
+  list.push(["Verify", at(checksPass, !!c.tool, c.checks && !checksPass)]);
+  let seenActive = false;
+  return list.map(([name, s]) => {
+    if (s === "active" && seenActive) return [name, "todo"];
+    if (s === "active") seenActive = true;
+    return [name, s];
+  });
+}
+
+function tracker(run) {
+  return `<ol class="stages">${stages(run)
+    .map(([name, s]) => `<li class="stage ${s}"><span class="dot"></span>${esc(name)}</li>`)
+    .join("")}</ol>`;
+}
+
 // ---------- run view ----------
 
 function describeAction(step) {
@@ -65,70 +97,80 @@ function describeAction(step) {
 
 const orderedSteps = (run) => Object.values(run.steps).sort((a, b) => (a.pass ?? 1) - (b.pass ?? 1) || a.n - b.n);
 
-function stats(run) {
-  const steps = Object.values(run.steps).filter((s) => (s.pass ?? 1) === 1).length;
-  const items = [
-    ["Status", `<span class="sans">${PHASES[phase(run)]}</span>`],
+function runHead(run) {
+  const firstPass = Object.values(run.steps).filter((s) => (s.pass ?? 1) === 1).length;
+  const stats = [
     ["Time", `<span data-timer="${run.id}">${fmtMs(elapsed(run))}</span>`],
-    ["LLM calls", run.llmCalls],
+    ["Model calls", run.llmCalls],
   ];
-  if (!run.fast) items.push(["Steps", `${steps} <span class="dim">of 15 max</span>`]);
-  return `<dl class="stats">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+  if (!run.fast) stats.push(["Steps", `${firstPass}<small>/15</small>`]);
+  return `<div class="runhead">
+    <div>
+      <p class="status ${isLive(run) ? "live" : ""}">${PHASES[phase(run)]}</p>
+      <h2 class="task">${esc(run.task)}</h2>
+      ${tracker(run)}
+    </div>
+    <dl class="stats">${stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+  </div>`;
 }
 
 function browserPane(run) {
   if (run.fast) {
-    return `<div class="fast-result">
-      <p class="dim">Answer from <code>${esc(run.fast.toolId)}</code>, no browser</p>
+    return `<section class="answer-card">
+      <p class="eyebrow">Answer from <code>${esc(run.fast.toolId)}</code>, no browser</p>
       <p class="answer">${esc(run.fast.answer)}</p>
-      <p>${fmtMs(run.fast.ms)} · ${run.fast.llmCalls} LLM calls to route and fill arguments, 0 for the action</p>
-    </div>`;
+      <dl class="facts">
+        <div><dt>Time</dt><dd>${fmtMs(run.fast.ms)}</dd></div>
+        <div><dt>Model calls</dt><dd>${run.fast.llmCalls} to route, 0 for the action</dd></div>
+      </dl>
+    </section>`;
   }
-  const steps = orderedSteps(run);
-  const last = steps.at(-1);
-  if (!last) {
-    return `<div class="browser empty"><p class="dim">${run.fastFailed ? "Opening the browser" : "Waiting for the first step"}</p></div>`;
-  }
-  return `<div class="browser">
-    <div class="urlbar"><span class="mono">${esc(last.url)}</span><span class="dim">Step ${last.n}${last.pass === 2 ? ", second run" : ""}</span></div>
-    <img src="${esc(source.shotUrl(last.screenshotKey))}" alt="Browser at step ${last.n}">
-  </div>`;
+  const last = orderedSteps(run).at(-1);
+  const url = last?.url ?? "";
+  const body = last
+    ? `<img src="${esc(source.shotUrl(last.screenshotKey))}" alt="Browser at step ${last.n}">`
+    : `<div class="blank"><span class="spinner"></span><p>${run.fastFailed ? "Opening the browser to recompile" : "Opening the browser"}</p></div>`;
+  return `<section class="window">
+    <div class="chrome"><span class="url mono">${esc(url || "about:blank")}</span>${last ? `<span class="pill">Step ${last.n}${last.pass === 2 ? ", run 2" : ""}</span>` : ""}</div>
+    ${body}
+  </section>`;
 }
 
-function stepList(run) {
+function timeline(run) {
   const steps = orderedSteps(run);
   if (!steps.length) return "";
+  const live = isLive(run) || phase(run) === "learning";
   let pass = 0;
-  const rows = steps.map((s) => {
+  const rows = steps.map((s, i) => {
     const head = (s.pass ?? 1) !== pass ? `<li class="group">${(pass = s.pass ?? 1) === 1 ? "First run" : "Second run, new inputs"}</li>` : "";
-    return `${head}<li><span class="n mono">${s.n}</span><span>${esc(describeAction(s))}</span><span class="dim mono">${fmtMs(s.ms)}</span></li>`;
+    const current = live && i === steps.length - 1;
+    return `${head}<li class="step ${current ? "current" : ""} ${s.action.action === "done" ? "final" : ""}"><span class="dot"></span><span class="what">${esc(describeAction(s))}</span><span class="when mono">${fmtMs(s.ms)}</span></li>`;
   });
-  return `<section class="panel"><h3>Steps</h3><ol class="steps">${rows.join("")}</ol></section>`;
+  return `<section class="card"><h3>Steps</h3><ol class="timeline">${rows.join("")}</ol></section>`;
 }
 
 const PASS_TEXT = ["Fast path", "First run", "Second run"];
-const KIND_TEXT = { key: "Key request", prereq: "Prereq", dropped: "Dropped", captured: "" };
+const KIND_TEXT = { key: "Key", prereq: "Prereq", dropped: "Dropped", captured: "" };
 
-function networkPanel(run) {
+function networkCard(run) {
   const reqs = Object.values(run.requests);
-  const body = reqs.length
-    ? (() => {
-        let pass = -1;
-        return reqs
-          .map((r) => {
-            const head = (r.pass ?? 0) !== pass ? `<li class="group">${PASS_TEXT[(pass = r.pass ?? 0)]}</li>` : "";
-            return `${head}<li class="req kind-${r.kind}">
-              <span class="mono method">${esc(r.method)}</span>
-              <span class="mono path">${esc(shortUrl(r.url))}</span>
-              <span class="mono status ${r.status >= 400 ? "bad" : ""}">${r.status}</span>
-              ${KIND_TEXT[r.kind] ? `<span class="kind">${KIND_TEXT[r.kind]}</span>` : ""}
-              ${r.reason ? `<p class="reason">${esc(r.reason)}</p>` : ""}
-            </li>`;
-          })
-          .join("");
-      })()
-    : `<li class="dim pad">Requests show up here as the page makes them.</li>`;
-  return `<section class="panel"><h3>Network</h3><ul class="network">${body}</ul></section>`;
+  const counts = { key: 0, dropped: 0 };
+  reqs.forEach((r) => (counts[r.kind] = (counts[r.kind] ?? 0) + 1));
+  let pass = -1;
+  const rows = reqs.map((r) => {
+    const head = (r.pass ?? 0) !== pass ? `<li class="group">${PASS_TEXT[(pass = r.pass ?? 0)]}</li>` : "";
+    return `${head}<li class="req kind-${r.kind}">
+      <span class="method mono">${esc(r.method)}</span>
+      <span class="path mono">${esc(shortUrl(r.url))}</span>
+      <span class="status mono ${r.status >= 400 ? "bad" : ""}">${r.status}</span>
+      ${KIND_TEXT[r.kind] ? `<span class="tag">${KIND_TEXT[r.kind]}</span>` : `<span></span>`}
+      ${r.reason && r.kind !== "dropped" ? `<p class="reason">${esc(r.reason)}</p>` : ""}
+    </li>`;
+  });
+  const summary = reqs.length ? `<span class="meta">${reqs.length} captured, ${counts.dropped} dropped</span>` : "";
+  return `<section class="card"><h3>Network ${summary}</h3>${
+    reqs.length ? `<ul class="network">${rows.join("")}</ul>` : `<p class="empty">Requests show up here as the page makes them.</p>`
+  }</section>`;
 }
 
 const ROLE_TEXT = { param: "Parameter", constant: "Constant", derived: "From prereq" };
@@ -137,28 +179,31 @@ function compileCard(run) {
   const c = run.compile;
   const parts = [];
   if (run.fastFailed) {
-    parts.push(`<div class="alert"><p><b>Fast path failed</b> with ${run.fastFailed.status}. Falling back to the browser to recompile.</p>
-      <pre class="mono">${esc(run.fastFailed.body)}</pre></div>`);
+    parts.push(`<div class="alert"><p><b>The compiled call failed</b> with ${run.fastFailed.status}. Going back to the browser to recompile.</p><pre class="mono">${esc(run.fastFailed.body)}</pre></div>`);
   }
   if (c?.diff) {
     parts.push(`<table class="diff"><thead><tr><th>Field</th><th>${run.fastFailed ? "Old tool" : "Run 1"}</th><th>${run.fastFailed ? "New run" : "Run 2"}</th><th>Role</th></tr></thead><tbody>
-      ${c.diff.map((d) => `<tr class="role-${d.role} ${d.run1 !== d.run2 ? "changed" : ""}"><td class="mono">${esc(d.field)}</td><td class="mono">${esc(d.run1)}</td><td class="mono">${esc(d.run2)}</td><td>${ROLE_TEXT[d.role]}</td></tr>`).join("")}
+      ${c.diff.map((d) => `<tr class="role-${d.role}"><td class="mono">${esc(d.field)}</td><td class="mono">${esc(d.run1)}</td><td class="mono">${esc(d.run2)}</td><td><span class="role">${ROLE_TEXT[d.role]}</span></td></tr>`).join("")}
     </tbody></table>`);
   }
   if (c?.tool) {
     const prev = toolVersions(c.tool.id).filter((t) => t.version < (c.tool.version ?? 1)).at(-1);
     if (prev) parts.push(versionDiff(prev.tool, c.tool));
-    parts.push(`<details ${c.checks ? "" : "open"}><summary><code>${esc(c.tool.id)}</code> v${c.tool.version ?? 1}, ${esc(c.tool.description)}</summary><pre class="mono tool-json">${esc(JSON.stringify(c.tool, null, 2))}</pre></details>`);
+    parts.push(`<details class="tool-json"><summary><code>${esc(c.tool.id)}</code> <span>v${c.tool.version ?? 1}, ${esc(c.tool.description)}</span></summary><pre class="mono">${esc(JSON.stringify(c.tool, null, 2))}</pre></details>`);
   }
   if (c?.checks) {
-    parts.push(`<ul class="checks">${c.checks.map((k) => `<li class="${k.pass ? "pass" : "fail"}"><span>${k.pass ? "Passed" : "Failed"}</span> ${esc(k.name)} <span class="dim mono">${fmtMs(k.ms)}</span></li>`).join("")}</ul>`);
+    parts.push(`<ul class="checks">${c.checks.map((k) => `<li class="${k.pass ? "pass" : "fail"}"><span class="mark"></span>${esc(k.name)}<span class="mono">${fmtMs(k.ms)}</span></li>`).join("")}</ul>`);
   }
   if (run.error) parts.push(`<div class="alert"><p><b>Error in ${esc(run.error.stage)}.</b> ${esc(run.error.message)}</p></div>`);
   if (!parts.length) {
-    const waiting = run.result ? "Running the task again with different inputs to find the parameters." : "The tool appears here after the run.";
-    parts.push(`<p class="dim">${run.fast ? "This run used a compiled tool." : waiting}</p>`);
+    const waiting = run.fast
+      ? "This run used a compiled tool, so there was nothing to compile."
+      : run.result
+        ? "Running the task again with new inputs to find the parameters."
+        : "When the run finishes, the request that did the work becomes a tool here.";
+    parts.push(`<p class="empty">${waiting}</p>`);
   }
-  return `<section class="panel"><h3>Compile</h3>${parts.join("")}</section>`;
+  return `<section class="card"><h3>Compile</h3>${parts.join("")}</section>`;
 }
 
 function versionDiff(a, b) {
@@ -172,86 +217,93 @@ function versionDiff(a, b) {
   const rows = [...new Set([...Object.keys(fa), ...Object.keys(fb)])].filter((k) => fa[k] !== fb[k]);
   if (!rows.length) return "";
   return `<div class="vdiff"><p>Changed since v${a.version ?? 1}</p>${rows
-    .map((k) => `<p class="mono"><span class="dim">${esc(k)}</span> <del>${esc(fa[k] ?? "none")}</del> <ins>${esc(fb[k] ?? "none")}</ins></p>`)
+    .map((k) => `<p class="mono"><span>${esc(k)}</span> <del>${esc(fa[k] ?? "none")}</del> <ins>${esc(fb[k] ?? "none")}</ins></p>`)
     .join("")}</div>`;
 }
 
 function runView() {
   if (state.confirm) {
-    return `<div class="confirm panel"><p>This looks like <code>${esc(state.confirm.toolId)}</code>. Use the compiled tool?</p>
-      <div class="row"><button class="primary" data-confirm="fast">Use ${esc(state.confirm.toolId)}</button><button data-confirm="slow">Run in the browser</button></div></div>`;
+    return `<section class="confirm">
+      <p class="eyebrow">Found a match</p>
+      <h2>This looks like <code>${esc(state.confirm.toolId)}</code>. Use the compiled tool?</h2>
+      <p class="muted">${esc(state.confirm.task)}</p>
+      <div class="row"><button class="run" data-confirm="fast">Use the tool</button><button class="ghost" data-confirm="slow">Run in the browser</button></div>
+    </section>`;
   }
   const run = state.runs[state.activeRunId];
-  if (!run) {
-    return `<div class="empty-state"><p>Pick an example or type a task. The first run goes through a real browser, and Shortcut compiles what it saw into a tool.</p></div>`;
-  }
-  return `<div class="run-head"><p class="task">${esc(run.task)}</p>${stats(run)}</div>
+  if (!run) return "";
+  return `${runHead(run)}
     <div class="grid">
-      <div class="col">${browserPane(run)}${stepList(run)}</div>
-      <div class="col">${networkPanel(run)}${compileCard(run)}</div>
+      <div class="col">${browserPane(run)}${timeline(run)}</div>
+      <div class="col">${networkCard(run)}${compileCard(run)}</div>
     </div>`;
 }
 
 // ---------- race view ----------
 
-function raceSide(run, label) {
+function raceLane(run, isFast) {
   if (!run) return "";
   const done = run.fast ?? run.result;
-  const isFast = label === "Fast path";
   const shot = orderedSteps(run).at(-1);
-  const lane = isFast
-    ? `<ul class="network">${Object.values(run.requests).map((r) => `<li class="req kind-${r.kind}"><span class="mono method">${esc(r.method)}</span><span class="mono path">${esc(shortUrl(r.url))}</span><span class="mono status">${r.status}</span></li>`).join("")}</ul>`
+  const visual = isFast
+    ? `<ul class="network compact">${Object.values(run.requests).map((r) => `<li class="req kind-${r.kind}"><span class="method mono">${esc(r.method)}</span><span class="path mono">${esc(shortUrl(r.url))}</span><span class="status mono">${r.status}</span><span></span></li>`).join("") || `<li class="empty">Matching a tool</li>`}</ul>`
     : shot
       ? `<img class="thumb" src="${esc(source.shotUrl(shot.screenshotKey))}" alt="">`
-      : "";
-  return `<section class="lane ${isFast ? "lane-fast" : ""}">
-    <h3>${label}</h3>
-    <p class="clock mono" data-timer="${run.id}">${fmtMs(elapsed(run))}</p>
-    <dl class="stats"><div><dt>LLM calls</dt><dd>${run.llmCalls}</dd></div>
+      : `<div class="thumb blank"><span class="spinner"></span></div>`;
+  return `<section class="lane ${isFast ? "fast" : ""} ${done ? "finished" : ""}">
+    <p class="eyebrow">${isFast ? "Compiled tool" : "Browser agent"}</p>
+    <p class="clock" data-timer="${run.id}">${fmtMs(elapsed(run))}</p>
+    <dl class="facts">
+      <div><dt>Model calls</dt><dd>${run.llmCalls}</dd></div>
       <div><dt>Est. cost</dt><dd>${fmtUsd(cost(run.llmCalls, isFast ? "router" : "agent"))}</dd></div>
-      ${isFast ? "" : `<div><dt>Steps</dt><dd>${Object.keys(run.steps).length}</dd></div>`}</dl>
-    ${lane}
-    <p class="answer">${done ? esc(done.answer) : `<span class="dim">Running</span>`}</p>
+      ${isFast ? "" : `<div><dt>Steps</dt><dd>${Object.keys(run.steps).length}</dd></div>`}
+    </dl>
+    ${visual}
+    <p class="lane-answer">${done ? esc(done.answer) : `<span class="muted">Working</span>`}</p>
   </section>`;
 }
 
 function raceView() {
   if (!state.race) {
-    return `<div class="empty-state"><p>Race runs one task on both paths at the same time: the browser agent and the compiled tool. Type a task above and press Race.</p></div>`;
+    return `<div class="blankslate"><h2>Race both paths</h2><p>Type a task above and press Race. The browser agent and the compiled tool start at the same moment, each with its own clock.</p></div>`;
   }
   const slow = state.runs[state.race.slowRunId];
   const fast = state.runs[state.race.fastRunId];
   const both = slow?.result && fast?.fast;
   const verdict = both
-    ? `<div class="verdict"><p class="big">${Math.round(slow.result.ms / fast.fast.ms)}× faster</p>
-        <p>${fmtMs(slow.result.ms)} and ${slow.result.llmCalls} LLM calls in the browser. ${fmtMs(fast.fast.ms)} and ${fast.fast.llmCalls} calls with the compiled tool, none of them for the action itself.</p></div>`
+    ? `<section class="verdict"><p class="big">${Math.round(slow.result.ms / fast.fast.ms)}× faster</p>
+        <p>${fmtMs(slow.result.ms)} and ${slow.result.llmCalls} model calls in the browser. ${fmtMs(fast.fast.ms)} and ${fast.fast.llmCalls} with the compiled tool, none of them for the action.</p></section>`
     : "";
-  return `<div class="run-head"><p class="task">${esc(slow?.task)}</p></div>${verdict}<div class="race">${raceSide(slow, "Slow path")}${raceSide(fast, "Fast path")}</div>`;
+  return `<div class="runhead"><div><p class="status ${both ? "" : "live"}">${both ? "Finished" : "Racing"}</p><h2 class="task">${esc(slow?.task)}</h2></div></div>
+    ${verdict}<div class="race">${raceLane(slow, false)}${raceLane(fast, true)}</div>`;
 }
 
 // ---------- tool library ----------
 
 function toolsView() {
   const ids = toolIds();
-  if (!ids.length) return `<div class="empty-state"><p>No tools yet. Run a task to compile your first one.</p></div>`;
+  if (!ids.length) return `<div class="blankslate"><h2>No tools yet</h2><p>Run a task on the slow path and Shortcut compiles your first one.</p></div>`;
   return `<div class="tools">${ids
     .map((id) => {
       const versions = toolVersions(id);
       const cur = versions.at(-1);
       const t = cur.tool;
       const failed = cur.checks?.find((c) => !c.pass);
-      const status = cur.verified ? "Verified" : cur.checks ? `Not verified, ${failed?.name.toLowerCase()} check failed` : "Verifying";
+      const status = cur.verified ? "Verified" : cur.checks ? `Not verified, ${failed?.name.toLowerCase()} failed` : "Verifying";
       const fields = Object.entries(t.inputSchema.properties)
-        .map(([k, p]) => `<label>${esc(k)}<input name="${esc(k)}" placeholder="${esc(p.description ?? (p.format === "email" ? "name@example.com" : ""))}" ${t.inputSchema.required.includes(k) ? "required" : ""}></label>`)
+        .map(([k, p]) => `<label><span>${esc(k)}</span><input name="${esc(k)}" placeholder="${esc(p.description ?? (p.format === "email" ? "name@example.com" : ""))}" ${t.inputSchema.required.includes(k) ? "required" : ""}></label>`)
         .join("");
       const history = versions.length > 1 ? versions.slice(1).map((v, i) => versionDiff(versions[i].tool, v.tool)).join("") : "";
-      return `<article class="tool panel ${cur.verified ? "" : "unverified"}">
-        <header><h3 class="mono">${esc(id)}</h3><span class="dim">v${cur.version} · ${cur.uses} ${cur.uses === 1 ? "use" : "uses"}</span></header>
+      return `<article class="tool ${cur.verified ? "" : "unverified"}">
+        <div class="tool-top">
+          <span class="badge ${cur.verified ? "ok" : "no"}">${status}</span>
+          <span class="muted">v${cur.version} · ${cur.uses} ${cur.uses === 1 ? "use" : "uses"}</span>
+        </div>
+        <h3 class="mono">${esc(id)}</h3>
         <p>${esc(t.description)}</p>
-        <p class="dim mono">${esc(t.method)} ${esc(shortUrl(t.urlTemplate))}</p>
-        <p class="tool-status">${status} · ${t.inferred === "two-run" ? "parameters from two runs" : "parameters from one run"}</p>
+        <p class="endpoint mono"><b>${esc(t.method)}</b> ${esc(shortUrl(t.urlTemplate))}</p>
         ${history}
-        ${cur.verified ? `<form data-tool="${esc(id)}">${fields}<div class="row"><button class="primary">Call</button><output class="mono"></output></div></form>` : ""}
+        ${cur.verified ? `<form data-tool="${esc(id)}">${fields}<div class="row"><button class="run">Call</button><output class="mono"></output></div></form>` : ""}
       </article>`;
     })
     .join("")}</div>`;
@@ -264,6 +316,8 @@ const VIEWS = { run: runView, race: raceView, tools: toolsView };
 function render() {
   const main = $("#view");
   if (state.view === "tools" && main.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  document.body.dataset.idle = state.view === "run" && !state.activeRunId && !state.confirm;
+  document.body.dataset.view = state.view;
   main.innerHTML = VIEWS[state.view]();
   document.querySelectorAll("nav [data-view]").forEach((b) => b.setAttribute("aria-current", b.dataset.view === state.view));
   $("#tool-count").textContent = toolIds().length || "";
@@ -324,14 +378,22 @@ async function race(task) {
 
 function wire() {
   const input = $("#task");
-  $("#examples").innerHTML = EXAMPLES.map((e) => `<button type="button" class="chip">${esc(e)}</button>`).join("");
+  $("#examples").innerHTML =
+    `<span class="muted">Try</span>` +
+    EXAMPLES.map(([label, task]) => `<button type="button" class="chip" data-task="${esc(task)}" title="${esc(task)}">${esc(label)}</button>`).join("");
   $("#examples").addEventListener("click", (e) => {
-    if (e.target.matches(".chip")) input.value = e.target.textContent;
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    input.value = chip.dataset.task;
+    input.focus();
   });
   $("#taskbar").addEventListener("submit", (e) => {
     e.preventDefault();
     const task = input.value.trim();
-    if (!task) return;
+    if (!task) {
+      input.focus();
+      return;
+    }
     const mode = new FormData(e.target).get("mode");
     if (e.submitter?.value === "race") race(task);
     else runTask(task, mode);
@@ -341,6 +403,12 @@ function wire() {
     if (!v) return;
     state.view = v;
     if (v === "tools") refreshTools();
+    schedule();
+  });
+  document.querySelector(".logo").addEventListener("click", () => {
+    state.view = "run";
+    state.activeRunId = null;
+    state.confirm = null;
     schedule();
   });
   $("#view").addEventListener("click", (e) => {
