@@ -39,6 +39,14 @@ export interface RequestEventData {
   url: string;
   status: number | null;
   kind: RequestKind;
+  /** 2 for the "learning the shape" rerun. */
+  pass?: 1 | 2;
+  /** Why it was ranked key / prereq, or why it was dropped. */
+  reason?: string;
+  /** Full capture for the trace (kept requests only). The Run DO redacts token/cookie keys. */
+  headers?: Record<string, string>;
+  body?: unknown;
+  response?: unknown;
 }
 
 export type SignalName =

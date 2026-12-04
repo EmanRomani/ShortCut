@@ -26,6 +26,8 @@ export interface CompileInput {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME = /^[a-z][A-Za-z0-9]{0,39}$/;
+/** Paths src/executor.ts readPath() accepts. */
+const EXECUTOR_PATH = /^\$(?:\.[A-Za-z_][\w-]*|\[\d+\])*$/;
 const MAX_RESPONSE_FIELDS = 30;
 
 interface Derived {
@@ -57,7 +59,7 @@ function derivedFields(key: ScoredRequest, requests: CapturedRequest[], parsed: 
       const fieldId = fieldIdForInjection(to);
       const field = parsed.fields.find((f) => f.id === fieldId);
       const token = getByJsonPath(prereq?.response, from);
-      if (!field || typeof token !== "string") continue;
+      if (!field || typeof token !== "string" || !EXECUTOR_PATH.test(from)) continue;
       let varName = defaultVarName(field);
       for (let i = 2; used.has(varName); i++) varName = `${defaultVarName(field)}${i}`;
       used.add(varName);
@@ -233,8 +235,18 @@ function propertyFor(f: Field, run2: Scalar | undefined, description: string | u
   return prop;
 }
 
-function toolIdFor(origin: string, segments: string[], previous?: ToolSpec): string {
-  if (previous) return previous.id;
+/** Strip a version suffix: events_rsvp_v3 -> events_rsvp. */
+export function baseToolId(id: string): string {
+  return id.replace(/_v\d+$/, "");
+}
+
+/** The id the compiler will give a tool built from this key request URL (before versioning). */
+export function baseToolIdFor(url: string): string {
+  const u = new URL(url);
+  return toolIdFor(u.origin, u.pathname.split("/").slice(1));
+}
+
+function toolIdFor(origin: string, segments: string[]): string {
   const host = new URL(origin).hostname.split(".")[0].replace(/-demo$/i, "");
   const last = [...segments].reverse().find((s) => s && /^[A-Za-z][A-Za-z0-9_-]*$/.test(s) && !/^v\d+$/i.test(s) && s !== "api") ?? "call";
   return `${host}_${last}`.toLowerCase().replace(/[^a-z0-9_]+/g, "_");
@@ -284,16 +296,21 @@ export async function compileTool(input: CompileInput): Promise<CompileResult> {
     warnings.push(`LLM naming failed (${(err as Error).message}); used default names`);
   }
 
-  // Promote single-run candidates the LLM picked.
+  // Promote single-run candidates the LLM picked, plus (self-healing) any whose default
+  // name matches a parameter of the tool being replaced.
   const candidateIds = new Set(c.candidates.map((f) => f.id));
+  const previousNames = new Set(input.previous ? Object.keys(input.previous.inputSchema.properties) : []);
+  const promote = (f: Field) => {
+    c.params.push(f);
+    candidateIds.delete(f.id);
+    const row = c.diff.find((r) => r.field === f.id);
+    if (row) row.role = "param";
+  };
   for (const n of naming.params ?? []) {
-    if (n.field && candidateIds.has(n.field)) {
-      const f = c.candidates.find((x) => x.id === n.field)!;
-      c.params.push(f);
-      candidateIds.delete(f.id);
-      const row = c.diff.find((r) => r.field === f.id);
-      if (row) row.role = "param";
-    }
+    if (n.field && candidateIds.has(n.field)) promote(c.candidates.find((x) => x.id === n.field)!);
+  }
+  for (const f of [...c.candidates]) {
+    if (candidateIds.has(f.id) && previousNames.has(defaultParamName(f, p1))) promote(f);
   }
 
   // Names: LLM's if valid and unique, else defaults.
@@ -322,7 +339,11 @@ export async function compileTool(input: CompileInput): Promise<CompileResult> {
   const inputSchema: InputSchema = { type: "object", required: [], properties: {} };
   for (const f of c.params) {
     const name = names.get(f.id)!;
-    inputSchema.properties[name] = propertyFor(f, c.run2Values.get(f.id), descs.get(f.id));
+    const prop = propertyFor(f, c.run2Values.get(f.id), descs.get(f.id));
+    // Self-healing: keep the old version's example values (the verifier draws fresh inputs from them).
+    const oldExamples = input.previous?.inputSchema.properties[name]?.examples;
+    if (prop.examples && oldExamples) prop.examples = [...new Set([...prop.examples, ...oldExamples])].slice(0, 5);
+    inputSchema.properties[name] = prop;
     const optional = inferred === "two-run" && !c.run2Values.has(f.id);
     if (!optional) inputSchema.required.push(name);
   }
@@ -332,6 +353,18 @@ export async function compileTool(input: CompileInput): Promise<CompileResult> {
     if (responseFields.some((r) => r.path === naming.outputPath)) outputPath = naming.outputPath;
     else warnings.push(`LLM outputPath ${naming.outputPath} is not in the response; used $`);
   }
+  if (!EXECUTOR_PATH.test(outputPath)) {
+    warnings.push(`outputPath ${outputPath} uses syntax the executor can't read; used $`);
+    outputPath = "$";
+  }
+
+  const runArgs: Record<string, unknown>[] = [{}];
+  if (inferred === "two-run") runArgs.push({});
+  for (const f of c.params) {
+    const name = names.get(f.id)!;
+    runArgs[0][name] = f.value;
+    if (runArgs[1] && c.run2Values.has(f.id)) runArgs[1][name] = c.run2Values.get(f.id);
+  }
 
   const description =
     typeof naming.description === "string" && naming.description.trim()
@@ -339,17 +372,17 @@ export async function compileTool(input: CompileInput): Promise<CompileResult> {
       : `${p1.method} ${new URL(key1.request.url).pathname}`;
 
   const tool: ToolSpec = {
-    id: toolIdFor(p1.origin, p1.segments, input.previous),
+    id: input.previous ? baseToolId(input.previous.id) : toolIdFor(p1.origin, p1.segments),
     domain: new URL(p1.origin).hostname,
     description,
     prereqs: prereqSpecs(key1, derived, p1.origin),
     method: p1.method,
     urlTemplate,
     headersTemplate,
-    bodyTemplate,
     inputSchema,
     outputPath,
     inferred,
   };
-  return { tool, diff: c.diff, warnings };
+  if (bodyTemplate !== null) tool.bodyTemplate = bodyTemplate;
+  return { tool, diff: c.diff, warnings, runArgs };
 }

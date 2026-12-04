@@ -2,6 +2,8 @@ import { RunDurableObject } from "./run-do";
 import type { Env } from "./types";
 import { executeTool, ExecutionError, parseOrigins } from "./executor";
 import { loadTool, publicTool, type ToolRow } from "./tools";
+import { emitPriorCalls, routeTask, runFastTool, startRunner, workerLlm } from "./runner/fast";
+import { pickStartingUrl } from "./runner/start-url";
 
 export { RunDurableObject };
 
@@ -33,7 +35,8 @@ const app: {fetch(request: Request, env: Env): Promise<Response>} = {
     if (url.pathname === "/health") return json({ ok: true, service: "shortcut-app" });
 
     if (url.pathname === "/api/task" && request.method === "POST") {
-      const body = await request.json().catch(() => null) as { task?: string; instruction?: string; startingUrl?: string; forcedMode?: string; mode?: string; toolId?: string; args?: Record<string, unknown> } | null;
+      const requestStart = Date.now();
+      const body = await request.json().catch(() => null) as { task?: string; instruction?: string; startingUrl?: string; forcedMode?: string; mode?: string; toolId?: string; args?: Record<string, unknown>; routingLlmCalls?: number; routingMs?: number } | null;
       if (body?.mode !== undefined) {
         if (!["auto", "slow", "fast"].includes(body.mode)) return json({ error: "mode must be auto, slow, or fast" }, {status:400});
         if (!body.forcedMode && body.mode !== "auto") body.forcedMode = body.mode;
@@ -63,31 +66,51 @@ const app: {fetch(request: Request, env: Env): Promise<Response>} = {
       const runId = `r_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
       const now = Date.now();
       const forcedMode = body?.forcedMode as "slow" | "fast" | undefined;
-      // Tool matching is a follow-on component; until it is connected, auto mode queues slow runs.
-      const path = forcedMode ?? "slow";
+      // Router (Austin): auto mode picks fast / confirm / slow; fast mode without a toolId looks one up.
+      const llm = workerLlm(env);
+      let toolId = body?.toolId;
+      let args = body?.args;
+      let routeReason: string | undefined;
+      let path: "slow" | "fast" = forcedMode ?? (toolId ? "fast" : "slow");
+      if (!toolId && forcedMode !== "slow") {
+        const decision = await routeTask(env, instruction.trim(), llm);
+        routeReason = decision.reason;
+        const usable = decision.toolId && decision.missing.length === 0 && decision.invalid.length === 0;
+        if (!forcedMode && decision.path === "confirm") {
+          return json({ runId: null, path: "confirm", toolId: decision.toolId, args: decision.args, missing: decision.missing, invalid: decision.invalid, reason: decision.reason, llmCalls: decision.llmCalls });
+        }
+        if (decision.path === "fast" || (forcedMode === "fast" && usable)) {
+          path = "fast";
+          toolId = decision.toolId;
+          args = decision.args;
+        }
+      }
+      let startingUrl = body?.startingUrl || undefined;
+      if (path === "slow" && !startingUrl) startingUrl = (await pickStartingUrl(instruction.trim(), allowlist.origins, llm)) ?? undefined;
       await env.DB.prepare("INSERT INTO runs (id, instruction, starting_url, forced_mode, path, status, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?)")
-        .bind(runId, instruction.trim(), body?.startingUrl ?? null, forcedMode ?? null, path, now).run();
+        .bind(runId, instruction.trim(), startingUrl ?? null, forcedMode ?? null, path, now).run();
       const stub = env.RUN.get(env.RUN.idFromName(runId));
       const started = await stub.fetch("https://run.internal/start?runId=" + encodeURIComponent(runId), {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: instruction.trim(), startingUrl: body?.startingUrl, forcedMode, path }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: instruction.trim(), startingUrl, forcedMode, path }),
       });
       if (!started.ok) return json({ error: "could not start run" }, { status: 500 });
-      if (forcedMode === "fast" && body?.toolId) {
-        try {
-          const {spec}=await loadTool(env,body.toolId);
-          const result=await executeTool(spec,body.args??{},allowlist.origins);
-          await env.DB.prepare("UPDATE tools SET success_count = success_count + 1 WHERE id = ?").bind(body.toolId).run();
-          await stub.fetch("https://run.internal/emit",{method:"POST",body:JSON.stringify({type:"fast_done",data:{...result,toolId:body.toolId,llmCalls:0}})});
-        } catch(error) {
-          await stub.fetch("https://run.internal/fail",{method:"POST",body:JSON.stringify({path,reason:error instanceof Error?error.message:"Tool execution failed"})});
-        }
-      } else if (forcedMode === "fast") {
-        await stub.fetch("https://run.internal/fail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, reason: "No matched tool: provide toolId and args until Austin's router is connected" }) });
-      } else if (path === "slow" && !body?.startingUrl) {
-        await stub.fetch("https://run.internal/fail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, reason: "missing starting URL" }) });
+      // Race: the routing that picked this tool happened in /api/race; count it here (metrics only).
+      const routingCalls = Math.min(10, Math.max(0, Math.floor(Number(body?.routingLlmCalls) || 0)));
+      const routingMs = Math.min(60_000, Math.max(0, Number(body?.routingMs) || 0));
+      const llmCalls = llm.calls() + routingCalls;
+      if (llmCalls) await emitPriorCalls(stub, llmCalls);
+      const fail = (reason: string) => stub.fetch("https://run.internal/fail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, reason }) });
+      if (path === "fast" && toolId) {
+        await runFastTool(env, stub, { toolId, args: args ?? {}, instruction: instruction.trim(), startingUrl, llmCalls, requestStart: requestStart - routingMs });
+      } else if (path === "fast") {
+        await fail(routeReason ? `No verified tool can run this task: ${routeReason}` : "No verified tool matches this task");
+      } else if (!startingUrl) {
+        await fail("missing starting URL");
+      } else if (!(await startRunner(stub, { kind: "slow", instruction: instruction.trim(), startingUrl, priorLlmCalls: llmCalls }))) {
+        await fail("could not start the browser agent");
       }
       const state = await stub.fetch("https://run.internal/trace").then((response) => response.json()) as { status: string };
-      return json({ runId, path, status: state.status, toolId: body?.toolId }, { status: 202 });
+      return json({ runId, path, status: state.status, toolId, reason: routeReason }, { status: 202 });
     }
 
     if (url.pathname === "/api/race" && request.method === "POST") {
@@ -109,14 +132,27 @@ const app: {fetch(request: Request, env: Env): Promise<Response>} = {
         }
       }
       if (errors.length) return json({ error: "Race task validation failed", invalidFields: errors }, { status: 400 });
+      // Router (Austin): the dashboard sends only {task}; find the tool and its arguments.
+      const routeStart = Date.now();
+      let routingLlmCalls = 0;
+      if (body && !body.toolId && typeof body.task === "string") {
+        const llm = workerLlm(env);
+        const decision = await routeTask(env, body.task.trim(), llm);
+        routingLlmCalls = llm.calls();
+        if (!decision.toolId || decision.path === "slow") return json({ error: `No matching verified Compiled_Tool is available yet. Start a slow run to create one. (${decision.reason})` }, { status: 409 });
+        if (decision.missing.length || decision.invalid.length) return json({ error: decision.reason, toolId: decision.toolId, args: decision.args, missing: decision.missing, invalid: decision.invalid }, { status: 409 });
+        body.toolId = decision.toolId;
+        body.args = decision.args;
+      }
+      const routingMs = Date.now() - routeStart;
       if(body?.toolId) {
         try {
-          const {spec}=await loadTool(env,body.toolId);
+          const {row,spec}=await loadTool(env,body.toolId);
           const {validate}=await import("./executor");
           const invalid=validate(body.args??{},spec.inputSchema);
           if(invalid.length)return json({error:invalid.join("; ")},{status:400});
-          if(!body.startingUrl)return json({error:"startingUrl is required for the slow side of a race"},{status:400});
-          const submissions=await Promise.all(["slow","fast"].map(mode=>app.fetch(new Request(new URL("/api/task",request.url),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...body,mode})}),env)));
+          if(!body.startingUrl)body.startingUrl=`${row.source_origin}/`;
+          const submissions=await Promise.all(["slow","fast"].map(mode=>app.fetch(new Request(new URL("/api/task",request.url),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...body,mode,...(mode==="fast"?{routingLlmCalls,routingMs}:{})})}),env)));
           const results=await Promise.all(submissions.map(r=>r.json())) as {runId?:string}[];
           if(submissions.some(r=>!r.ok))return json({error:"Race could not start",results},{status:500});
           return json({slowRunId:results[0].runId,fastRunId:results[1].runId},{status:202});

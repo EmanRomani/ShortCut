@@ -3,6 +3,9 @@
 	"name": "shortcut-app",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-04",
+	// The executor and verifier fetch the demo Workers on workers.dev; without this flag a
+	// same-account Worker-to-Worker fetch fails with error 1042.
+	"compatibility_flags": ["global_fetch_strictly_public"],
 	"workers_dev": true,
 	"vars": {
 		"ALLOWED_ORIGINS": "https://events-demo.shortcut-tech-league.workers.dev,https://tracker-demo.shortcut-tech-league.workers.dev",

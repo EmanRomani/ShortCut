@@ -24,9 +24,16 @@ export interface RouteInput {
   tools: RoutableTool[];
   /** One Llm per run; its calls() is the run's LLM-call count. */
   llm: Llm;
-  /** TOOLS_INDEX binding. Without it, the model picks from the tool list. */
-  index?: Vectorize;
+  /** TOOLS_INDEX binding. Without it (or when it has no vector for a current tool), the model picks from the tool list. */
+  index?: ToolIndex;
   thresholds?: Thresholds;
+}
+
+/** The part of the Vectorize binding the router uses (fits both Vectorize and VectorizeIndex types). */
+export interface ToolIndex {
+  query(vector: number[], options: { topK: number }): Promise<{ matches: { id: string; score: number }[] }>;
+  upsert(vectors: { id: string; values: number[]; metadata?: Record<string, string | number> }[]): Promise<unknown>;
+  deleteByIds(ids: string[]): Promise<unknown>;
 }
 
 export interface RouteDecision {
@@ -58,9 +65,9 @@ interface Match {
   matchedBy: "vectorize" | "model";
 }
 
-async function matchWithVectorize(input: RouteInput, index: Vectorize): Promise<Match | null> {
+async function matchWithVectorize(input: RouteInput, index: ToolIndex): Promise<Match | null> {
   const [vector] = await input.llm.embed([input.task]);
-  const res = await index.query(vector, { topK: 5, returnMetadata: "none" });
+  const res = await index.query(vector, { topK: 5 });
   const byId = new Map(input.tools.map((t) => [vectorIdFor(t.tool.id, t.version), t]));
   // Only verified, current versions are in `tools`; skip stale vectors.
   for (const m of res.matches) {
@@ -158,9 +165,17 @@ export async function route(input: RouteInput): Promise<RouteDecision> {
 
   if (input.tools.length === 0) return done({ path: "slow", reason: "no verified tools yet" });
 
-  let match: Match | null;
+  let match: Match | null = null;
   try {
-    match = input.index ? await matchWithVectorize(input, input.index) : await matchWithModel(input);
+    if (input.index) {
+      try {
+        match = await matchWithVectorize(input, input.index);
+      } catch {
+        match = null;
+      }
+    }
+    // Vectorize is eventually consistent: a just-verified tool may not be queryable yet.
+    if (!match) match = await matchWithModel(input);
   } catch (err) {
     return done({ path: "slow", reason: `routing failed (${(err as Error).message}); using the browser` });
   }
@@ -196,12 +211,12 @@ export async function route(input: RouteInput): Promise<RouteDecision> {
 }
 
 /** Add a verified tool version to TOOLS_INDEX. Call when a tool is saved as verified. */
-export async function indexTool(llm: Llm, index: Vectorize, tool: ToolSpec, version: number): Promise<void> {
+export async function indexTool(llm: Llm, index: ToolIndex, tool: ToolSpec, version: number): Promise<void> {
   const [values] = await llm.embed([tool.description]);
   await index.upsert([{ id: vectorIdFor(tool.id, version), values, metadata: { toolId: tool.id, version, domain: tool.domain } }]);
 }
 
 /** Remove a superseded tool version from TOOLS_INDEX. */
-export async function unindexTool(index: Vectorize, toolId: string, version: number): Promise<void> {
+export async function unindexTool(index: ToolIndex, toolId: string, version: number): Promise<void> {
   await index.deleteByIds([vectorIdFor(toolId, version)]);
 }

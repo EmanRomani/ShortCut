@@ -13,11 +13,15 @@ export interface CaptureOptions {
   /**
    * Called once per request: immediately for dropped ones, otherwise when it
    * finishes (response body read, or failed).
-   * Wire this to the Run DO: (data) => emit("request", data).
+   * Wire this to the Run DO: (data) => emit("request", data). settle() waits for it.
    */
-  onRequest?: (data: RequestEventData) => void;
+  onRequest?: (data: RequestEventData) => void | Promise<void>;
   maxResponseChars?: number;
   analyticsPatterns?: RegExp[];
+  /** Request id prefix: q1, q2, ... by default. Use another prefix for a second pass. */
+  idPrefix?: string;
+  /** Tagged on every event. */
+  pass?: 1 | 2;
 }
 
 export interface RequestCapture {
@@ -29,8 +33,17 @@ export interface RequestCapture {
   detach(): void;
 }
 
-export function toRequestEvent(r: CapturedRequest): RequestEventData {
-  return { id: r.id, method: r.method, url: r.url, status: r.status, kind: r.kind };
+export function toRequestEvent(r: CapturedRequest, extra: { pass?: 1 | 2; reason?: string } = {}): RequestEventData {
+  const data: RequestEventData = { id: r.id, method: r.method, url: r.url, status: r.status, kind: r.kind };
+  if (extra.pass) data.pass = extra.pass;
+  const reason = extra.reason ?? (r.dropReason ? `dropped: ${r.dropReason.replace("_", " ")}` : r.error);
+  if (reason) data.reason = reason;
+  if (r.kind !== "dropped") {
+    data.headers = r.headers;
+    data.body = r.body;
+    data.response = r.response;
+  }
+  return data;
 }
 
 /** Attach to a page before the first goto. */
@@ -44,17 +57,19 @@ export function attachCapture(page: Page, opts: CaptureOptions): RequestCapture 
   const pending = new Set<Promise<void>>();
   let seq = 0;
 
-  const emit = (r: CapturedRequest) => {
-    try {
-      opts.onRequest?.(toRequestEvent(r));
-    } catch {
-      // A broken listener must not break capture.
-    }
-  };
-
   const track = (p: Promise<void>) => {
     pending.add(p);
     p.finally(() => pending.delete(p));
+  };
+
+  const emit = (r: CapturedRequest) => {
+    try {
+      const out = opts.onRequest?.(toRequestEvent(r, { pass: opts.pass }));
+      // A broken listener must not break capture.
+      if (out) track(Promise.resolve(out).catch(() => {}));
+    } catch {
+      // ignore
+    }
   };
 
   const onRequest = (req: HTTPRequest) => {
@@ -64,7 +79,7 @@ export function attachCapture(page: Page, opts: CaptureOptions): RequestCapture 
     const dropReason = dropReasonFor({ resourceType, url, method }, siteHostname, patterns);
     seq += 1;
     const rec: CapturedRequest = {
-      id: `q${seq}`,
+      id: `${opts.idPrefix ?? "q"}${seq}`,
       seq,
       t: Date.now(),
       method,

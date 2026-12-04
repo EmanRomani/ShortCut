@@ -1,6 +1,7 @@
 // Compiled tool format (shared contract with the fast-path executor and the dashboard).
 
 import type { KeyRequestResult } from "../capture";
+import type { ToolSpec as ExecutorToolSpec } from "../executor";
 
 /**
  * Template rules for the executor:
@@ -9,11 +10,12 @@ import type { KeyRequestResult } from "../capture";
  * - headersTemplate: plain string substitution.
  * - bodyTemplate: a string that is exactly "{{name}}" is replaced by the value itself
  *   (keeps numbers and booleans); placeholders inside longer strings are substituted as text.
- *   null means no body.
+ *   Absent means no body.
  * - Prereqs run first, in order. Relative prereq URLs resolve against urlTemplate's origin.
  *   Each extract entry is varName -> JSONPath into the prereq's JSON response.
+ * This is src/executor.ts's ToolSpec with the compiler's fields made required.
  */
-export interface ToolSpec {
+export interface ToolSpec extends ExecutorToolSpec {
   id: string;
   domain: string;
   description: string;
@@ -21,7 +23,7 @@ export interface ToolSpec {
   method: string;
   urlTemplate: string;
   headersTemplate: Record<string, string>;
-  bodyTemplate: unknown;
+  bodyTemplate?: unknown;
   inputSchema: InputSchema;
   outputPath: string;
   inferred: "two-run" | "single-run";
@@ -71,4 +73,6 @@ export interface CompileResult {
   diff: DiffRow[];
   /** Things the UI or logs should show: fallbacks taken, fields dropped. */
   warnings: string[];
+  /** Tool arguments each run used: [run1] or [run1, run2]. The verifier replays these. */
+  runArgs: Record<string, unknown>[];
 }

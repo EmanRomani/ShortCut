@@ -34,6 +34,13 @@ export interface JsonRequest {
   /** JSON Schema for the reply. Sent as response_format on models that support JSON Mode. */
   schema?: Record<string, unknown>;
   maxTokens?: number;
+  /** Message added on the one retry after an unparseable reply. */
+  retryHint?: string;
+}
+
+export interface LlmOptions {
+  /** Called before every env.AI.run. Wire to emit("llm_call", info) for the live counter. */
+  onCall?: (info: { model: string; kind: "chat" | "embedding" }) => void | Promise<void>;
 }
 
 export class LlmJsonError extends Error {
@@ -86,10 +93,15 @@ function replyOf(out: unknown): unknown {
 }
 
 /** One Llm per run, so calls() is that run's LLM-call count. */
-export function createLlm(ai: AiRunner): Llm {
+export function createLlm(ai: AiRunner, opts: LlmOptions = {}): Llm {
   let calls = 0;
-  const run = (model: string, inputs: Record<string, unknown>) => {
+  const run = async (model: string, inputs: Record<string, unknown>) => {
     calls += 1;
+    try {
+      await opts.onCall?.({ model, kind: model === MODELS.embed ? "embedding" : "chat" });
+    } catch {
+      // Counting must never break the call itself.
+    }
     return ai.run(model, inputs);
   };
 
@@ -109,7 +121,7 @@ export function createLlm(ai: AiRunner): Llm {
         return (await attempt(req, req.messages, jsonMode)) as T;
       } catch (err) {
         // Retry once. Drop JSON Mode on retry: it errors when the model can't meet the schema.
-        const retry: ChatMessage[] = [...req.messages, { role: "user", content: "Reply with one JSON object only." }];
+        const retry: ChatMessage[] = [...req.messages, { role: "user", content: req.retryHint ?? "Reply with one JSON object only." }];
         try {
           return (await attempt(req, retry, false)) as T;
         } catch (err2) {

@@ -235,6 +235,17 @@ export function chooseKeyRequest(result: KeyRequestResult, requestId: string): K
 }
 
 /** `request` events to re-emit so the UI highlights the key request and its prereqs. */
-export function labelEvents(result: KeyRequestResult): RequestEventData[] {
-  return result.requests.filter((r) => r.kind === "key" || r.kind === "prereq").map(toRequestEvent);
+export function labelEvents(result: KeyRequestResult, opts: { pass?: 1 | 2; keyReason?: string } = {}): RequestEventData[] {
+  const key = result.key;
+  return result.requests
+    .filter((r) => r.kind === "key" || r.kind === "prereq")
+    .map((r) => {
+      let reason: string | undefined;
+      if (r.kind === "key") reason = opts.keyReason ?? key?.signals.map((s) => s.detail).join("; ");
+      else {
+        const link = key?.prereqs.find((p) => p.requestId === r.id);
+        reason = link ? `provides ${link.extract.map((e) => `${e.to.in} ${"name" in e.to ? e.to.name : e.to.path}`).join(", ")} to ${key?.request.id}` : undefined;
+      }
+      return toRequestEvent(r, { pass: opts.pass, reason });
+    });
 }
