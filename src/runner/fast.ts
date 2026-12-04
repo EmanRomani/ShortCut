@@ -15,7 +15,9 @@ export function workerLlm(env: Env): Llm {
 
 export async function routeTask(env: Env, task: string, llm: Llm): Promise<RouteDecision> {
   const tools = await loadRoutableTools(env);
-  return route({ task, tools, llm, index: env.TOOLS_INDEX as unknown as ToolIndex });
+  let origins: string[] = [];
+  try { origins = parseOrigins(env.ALLOWED_ORIGINS ?? ""); } catch { /* no lookups without an allowlist */ }
+  return route({ task, tools, llm, index: env.TOOLS_INDEX as unknown as ToolIndex, origins });
 }
 
 type Stub = { fetch(input: string, init?: RequestInit): Promise<Response> };

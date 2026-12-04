@@ -13,6 +13,7 @@ import {
   type FieldTemplate,
   type ParsedRequest,
 } from "./fields";
+import { findLookup } from "./lookup";
 import type { CompileResult, CompileRun, DiffRow, FieldRole, InputProperty, InputSchema, ToolPrereq, ToolSpec } from "./types";
 
 export interface CompileInput {
@@ -343,6 +344,9 @@ export async function compileTool(input: CompileInput): Promise<CompileResult> {
     // Self-healing: keep the old version's example values (the verifier draws fresh inputs from them).
     const oldExamples = input.previous?.inputSchema.properties[name]?.examples;
     if (prop.examples && oldExamples) prop.examples = [...new Set([...prop.examples, ...oldExamples])].slice(0, 5);
+    const lookup = typeof f.value === "string" ? findLookup(f.value, input.run1.task, input.run1.keyResult.requests, key1.request.seq, p1.origin) : undefined;
+    const keptLookup = lookup ?? input.previous?.inputSchema.properties[name]?.lookup;
+    if (keptLookup) prop.lookup = keptLookup;
     inputSchema.properties[name] = prop;
     const optional = inferred === "two-run" && !c.run2Values.has(f.id);
     if (!optional) inputSchema.required.push(name);
