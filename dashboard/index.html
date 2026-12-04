@@ -10,32 +10,41 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
 </head>
-<body data-idle="true">
+<body>
 <header class="top">
   <b class="logo">Shortcut<svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg></b>
   <nav>
-    <button data-view="run">Run</button>
+    <button data-view="run">Tasks</button>
     <button data-view="race">Race</button>
     <button data-view="tools">Tools <span id="tool-count" class="count"></span></button>
   </nav>
   <span class="source-note">Mock data</span>
 </header>
 
-<form id="taskbar">
-  <h1 class="greeting">What should Shortcut do?</h1>
-  <div class="composer">
-    <input id="task" name="task" autocomplete="off" placeholder="Describe a task for the browser agent">
+<section id="sheet" class="sheet">
+  <div class="sheet-bar">
+    <div>
+      <h1>Tasks</h1>
+      <p id="sheet-summary" class="summary"></p>
+    </div>
     <fieldset class="modes" aria-label="Path">
       <label title="Use a compiled tool when one matches"><input type="radio" name="mode" value="auto" checked>Auto</label>
-      <label title="Always use the browser"><input type="radio" name="mode" value="slow">Slow</label>
-      <label title="Only use a compiled tool"><input type="radio" name="mode" value="fast">Fast</label>
+      <label title="Always use the browser"><input type="radio" name="mode" value="slow">Browser only</label>
+      <label title="Only use a compiled tool"><input type="radio" name="mode" value="fast">Tools only</label>
     </fieldset>
-    <button class="run" value="run">Run</button>
-    <button class="race-btn" value="race" title="Run both paths at once">Race</button>
+    <button id="run-all" class="run" type="button">Run all</button>
   </div>
-  <div id="examples" class="examples"></div>
+  <table class="rows">
+    <thead><tr><th class="n"></th><th>Task</th><th>Path</th><th>Status</th><th class="num">Time</th><th class="num">Model calls</th><th>Answer</th><th class="act"></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <form id="add" class="add" autocomplete="off">
+    <span class="plus" aria-hidden="true"></span>
+    <input id="task" name="task" placeholder="Add a task, like RSVP Kai (kai@example.com) to GSU AI Night">
+    <span class="hint"><kbd>Enter</kbd> to add, <kbd>⌘ Enter</kbd> to add and run</span>
+  </form>
   <p id="notice" class="notice" role="status"></p>
-</form>
+</section>
 
 <main id="view"></main>
 

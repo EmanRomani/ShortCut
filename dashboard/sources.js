@@ -90,6 +90,17 @@ async function mockSource(onEvent) {
     ],
   });
 
+  // The recorded fast run always answers for the same event; give each task its own confirmation code.
+  const withCode = (scenario, task) => {
+    const event = task.match(/ (?:to|for) (?:the )?(.+)$/i)?.[1] ?? "EV";
+    const initials = event.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+    const code = `${initials}-${1000 + Math.floor(Math.random() * 9000)}`;
+    return {
+      ...scenario,
+      events: scenario.events.map((ev) => (ev.type === "fast_done" ? { ...ev, data: { ...ev.data, answer: `Confirmed, code ${code}` } } : ev)),
+    };
+  };
+
   return {
     kind: "mock",
     async startTask(task, mode) {
@@ -100,7 +111,7 @@ async function mockSource(onEvent) {
       if (mode === "auto" && name === "fast" && /^sign\b/i.test(task)) {
         return { runId: null, path: "confirm", toolId: "events_rsvp" };
       }
-      const scenario = name === "trackerFast" ? trackerFast(task) : data.scenarios[name];
+      const scenario = name === "trackerFast" ? trackerFast(task) : name === "fast" ? withCode(data.scenarios.fast, task) : data.scenarios[name];
       const ids = freshIds(scenario);
       play(scenario, ids);
       const runId = Object.values(ids)[0];

@@ -3,9 +3,10 @@
 
 export const state = {
   view: "run",
-  activeRunId: null,
+  rows: [], // { id, task, runId, confirm: toolId | null, error }
+  selected: null, // row id
+  batch: false, // true while Run all works through the sheet
   race: null, // { slowRunId, fastRunId }
-  confirm: null, // { task, toolId }
   runs: {},
   tools: {}, // "id@version" -> { tool, version, verified, superseded, uses, checks }
   notice: null,
@@ -116,6 +117,9 @@ export const elapsed = (run) => {
 };
 
 export const isLive = (run) => !run.fast && !run.result && !run.error;
+
+// A run is settled once nothing more will happen to it: answered by a tool, compiled and checked, or failed.
+export const isSettled = (run) => ["fast-done", "verified", "unverified", "failed"].includes(phase(run));
 
 export function toolVersions(toolId) {
   return Object.values(state.tools)

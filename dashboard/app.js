@@ -1,4 +1,4 @@
-import { state, apply, ensureRun, upsertTool, phase, elapsed, isLive, toolVersions, toolIds } from "./state.js";
+import { state, apply, ensureRun, upsertTool, phase, elapsed, isLive, isSettled, toolVersions, toolIds } from "./state.js";
 import { pickSource } from "./sources.js";
 
 // USD per million tokens, from the Workers AI pricing page. Check before the demo.
@@ -10,12 +10,14 @@ const PRICE = {
 const TOKENS = { agent: { in: 2500, out: 60 }, router: { in: 600, out: 40 } };
 const cost = (calls, kind) => (calls * (TOKENS[kind].in * PRICE[kind].in + TOKENS[kind].out * PRICE[kind].out)) / 1e6;
 
-const EXAMPLES = [
-  ["RSVP to ColorStack Social", "RSVP Amani (amani@example.com) to the ColorStack Social"],
-  ["Track a package", "Track package 1Z999AA10123456784"],
-  ["RSVP to Hackathon Mixer", "RSVP Priya (priya@example.com) to the Hackathon Mixer"],
-  ["RSVP to GSU AI Night", "RSVP Jordan (jordan@example.com) to GSU AI Night"],
-  ["RSVP to Cloudflare Workshop", "RSVP Sam (sam@example.com) to the Cloudflare Workshop"],
+// The sheet starts with a batch that tells the whole story: the first RSVP teaches the site,
+// the next ones are tool calls, the workshop one heals a broken tool, the package teaches a second site.
+const SEED = [
+  "RSVP Amani (amani@example.com) to the ColorStack Social",
+  "RSVP Priya (priya@example.com) to the Hackathon Mixer",
+  "RSVP Jordan (jordan@example.com) to GSU AI Night",
+  "RSVP Sam (sam@example.com) to the Cloudflare Workshop",
+  "Track package 1Z999AA10123456784",
 ];
 
 const PHASES = {
@@ -221,22 +223,76 @@ function versionDiff(a, b) {
     .join("")}</div>`;
 }
 
+const selectedRow = () => state.rows.find((r) => r.id === state.selected);
+
 function runView() {
-  if (state.confirm) {
+  const row = selectedRow();
+  if (!row) return state.rows.length ? `<p class="detail-hint">Select a row to see its browser, network traffic and compiled tool.</p>` : "";
+  if (row.confirm) {
     return `<section class="confirm">
       <p class="eyebrow">Found a match</p>
-      <h2>This looks like <code>${esc(state.confirm.toolId)}</code>. Use the compiled tool?</h2>
-      <p class="muted">${esc(state.confirm.task)}</p>
+      <h2>This looks like <code>${esc(row.confirm)}</code>. Use the compiled tool?</h2>
+      <p class="muted">${esc(row.task)}</p>
       <div class="row"><button class="run" data-confirm="fast">Use the tool</button><button class="ghost" data-confirm="slow">Run in the browser</button></div>
     </section>`;
   }
-  const run = state.runs[state.activeRunId];
-  if (!run) return "";
+  const run = state.runs[row.runId];
+  if (!run) return `<p class="detail-hint">${row.error ? esc(row.error) : "Not run yet. Press Run on the row, or Run all."}</p>`;
   return `${runHead(run)}
     <div class="grid">
       <div class="col">${browserPane(run)}${timeline(run)}</div>
       <div class="col">${networkCard(run)}${compileCard(run)}</div>
     </div>`;
+}
+
+// ---------- sheet ----------
+
+function pathCell(row, run) {
+  if (row.confirm) return `<span class="faint">Waiting for you</span>`;
+  if (!run) return `<span class="faint">Not run</span>`;
+  if (run.fast) return `<span class="path-tool">Tool</span> <code>${esc(run.fast.toolId)}</code>`;
+  if (run.fastFailed) return `Tool failed, browser`;
+  return "Browser";
+}
+
+// The sheet has room for a word or two; the run view keeps the full PHASES sentence.
+const SHORT = {
+  starting: "Starting", browsing: "Browsing", done: "Browsed", learning: "Learning the shape", compiling: "Compiling",
+  verifying: "Verifying", verified: "Compiled", unverified: "Checks failed", healing: "Recompiling",
+  "fast-done": "Done", failed: "Failed",
+};
+
+function statusCell(row, run) {
+  if (row.confirm) return `<span class="status-text">Needs a yes</span>`;
+  if (row.error) return `<span class="status-text bad">${esc(row.error)}</span>`;
+  if (!run) return `<span class="status-text faint">${row.queued ? "Queued" : "Ready"}</span>`;
+  const p = phase(run);
+  const cls = isSettled(run) ? (p === "failed" || p === "unverified" ? "bad" : "ok") : "live";
+  return `<span class="status-text ${cls}">${SHORT[p]}</span>`;
+}
+
+function sheetRow(row, i) {
+  const run = state.runs[row.runId];
+  const answer = run && (run.fast ?? run.result)?.answer;
+  const idle = !run && !row.confirm && !row.queued;
+  return `<tr data-row="${row.id}" class="${row.id === state.selected ? "selected" : ""} ${run?.fast ? "is-fast" : ""}" aria-selected="${row.id === state.selected}">
+    <td class="n mono">${i + 1}</td>
+    <td class="task-cell">${esc(row.task)}</td>
+    <td class="path-cell">${pathCell(row, run)}</td>
+    <td>${statusCell(row, run)}</td>
+    <td class="num mono">${run ? `<span data-timer="${run.id}">${fmtMs(elapsed(run))}</span>` : ""}</td>
+    <td class="num mono">${run ? run.llmCalls : ""}</td>
+    <td class="answer-cell">${answer ? esc(answer) : ""}</td>
+    <td class="act">${idle ? `<button type="button" class="row-btn" data-act="run">Run</button><button type="button" class="row-btn" data-act="race" title="Run both paths at once">Race</button><button type="button" class="row-btn x" data-act="remove" aria-label="Remove">×</button>` : ""}</td>
+  </tr>`;
+}
+
+function sheetSummary() {
+  const runs = state.rows.map((r) => state.runs[r.runId]).filter(Boolean);
+  if (!runs.length) return `${state.rows.length} ${state.rows.length === 1 ? "task" : "tasks"}. The first one on each site goes through the browser and becomes a tool.`;
+  const byTool = runs.filter((r) => r.fast).length;
+  const calls = runs.reduce((n, r) => n + r.llmCalls, 0);
+  return `${runs.length} of ${state.rows.length} run. ${runs.length - byTool} in the browser, ${byTool} by a compiled tool, ${calls} model calls in all.`;
 }
 
 // ---------- race view ----------
@@ -265,7 +321,7 @@ function raceLane(run, isFast) {
 
 function raceView() {
   if (!state.race) {
-    return `<div class="blankslate"><h2>Race both paths</h2><p>Type a task above and press Race. The browser agent and the compiled tool start at the same moment, each with its own clock.</p></div>`;
+    return `<div class="blankslate"><h2>Race both paths</h2><p>Press Race on a row in Tasks. The browser agent and the compiled tool start at the same moment, each with its own clock.</p></div>`;
   }
   const slow = state.runs[state.race.slowRunId];
   const fast = state.runs[state.race.fastRunId];
@@ -316,9 +372,12 @@ const VIEWS = { run: runView, race: raceView, tools: toolsView };
 function render() {
   const main = $("#view");
   if (state.view === "tools" && main.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
-  document.body.dataset.idle = state.view === "run" && !state.activeRunId && !state.confirm;
   document.body.dataset.view = state.view;
   main.innerHTML = VIEWS[state.view]();
+  $("#rows").innerHTML = state.rows.map(sheetRow).join("");
+  $("#sheet-summary").textContent = sheetSummary();
+  $("#run-all").disabled = state.batch || !state.rows.some((r) => !r.runId && !r.confirm);
+  $("#run-all").textContent = state.batch ? "Running" : "Run all";
   document.querySelectorAll("nav [data-view]").forEach((b) => b.setAttribute("aria-current", b.dataset.view === state.view));
   $("#tool-count").textContent = toolIds().length || "";
   $("#notice").textContent = state.notice ?? "";
@@ -343,21 +402,55 @@ setInterval(() => {
 
 // ---------- actions ----------
 
-async function runTask(task, mode) {
+let rowSeq = 0;
+const addRow = (task) => {
+  const row = { id: `row${++rowSeq}`, task, runId: null, confirm: null, error: null, queued: false };
+  state.rows.push(row);
+  return row;
+};
+const sheetMode = () => document.querySelector('.modes input:checked').value;
+
+async function runRow(row, mode = sheetMode()) {
   state.notice = null;
-  state.confirm = null;
+  row.error = null;
+  row.confirm = null;
+  row.queued = false;
   try {
-    const r = await source.startTask(task, mode);
-    if (r.path === "confirm") {
-      state.confirm = { task, toolId: r.toolId };
-    } else {
-      ensureRun(r.runId, { task, startedAt: Date.now() });
-      state.activeRunId = r.runId;
+    const r = await source.startTask(row.task, mode);
+    if (r.path === "confirm") row.confirm = r.toolId;
+    else {
+      ensureRun(r.runId, { task: row.task, startedAt: Date.now() });
+      row.runId = r.runId;
     }
-    state.view = "run";
   } catch (e) {
-    state.notice = e.message;
+    row.error = e.message;
   }
+  schedule();
+}
+
+const settled = (row) =>
+  new Promise((resolve) => {
+    const started = Date.now();
+    const check = () => {
+      const run = state.runs[row.runId];
+      if (!run || isSettled(run) || Date.now() - started > 120000) resolve();
+      else setTimeout(check, 150);
+    };
+    check();
+  });
+
+// One at a time, so a tool compiled by one row is there for the rows after it.
+async function runAll() {
+  const todo = state.rows.filter((r) => !r.runId && !r.confirm);
+  if (!todo.length) return;
+  state.batch = true;
+  todo.forEach((r) => (r.queued = true));
+  for (const row of todo) {
+    state.selected = row.id;
+    await runRow(row);
+    await settled(row);
+  }
+  state.batch = false;
   schedule();
 }
 
@@ -376,27 +469,54 @@ async function race(task) {
   schedule();
 }
 
+function moveSelection(delta) {
+  if (!state.rows.length) return;
+  const i = state.rows.findIndex((r) => r.id === state.selected);
+  const next = Math.min(state.rows.length - 1, Math.max(0, i + delta));
+  state.selected = state.rows[i < 0 ? 0 : next].id;
+  schedule();
+}
+
 function wire() {
   const input = $("#task");
-  $("#examples").innerHTML =
-    `<span class="muted">Try</span>` +
-    EXAMPLES.map(([label, task]) => `<button type="button" class="chip" data-task="${esc(task)}" title="${esc(task)}">${esc(label)}</button>`).join("");
-  $("#examples").addEventListener("click", (e) => {
-    const chip = e.target.closest(".chip");
-    if (!chip) return;
-    input.value = chip.dataset.task;
-    input.focus();
-  });
-  $("#taskbar").addEventListener("submit", (e) => {
+  $("#add").addEventListener("submit", (e) => e.preventDefault());
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
     e.preventDefault();
     const task = input.value.trim();
-    if (!task) {
-      input.focus();
+    if (!task) return;
+    const row = addRow(task);
+    input.value = "";
+    state.selected = row.id;
+    if (e.metaKey || e.ctrlKey) runRow(row);
+    schedule();
+  });
+  $("#run-all").addEventListener("click", runAll);
+  $("#rows").addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-row]");
+    if (!tr) return;
+    const row = state.rows.find((r) => r.id === tr.dataset.row);
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "remove") {
+      state.rows = state.rows.filter((r) => r !== row);
+      if (state.selected === row.id) state.selected = null;
+    } else if (act === "race") {
+      race(row.task);
       return;
+    } else {
+      state.selected = row.id;
+      if (act === "run") runRow(row);
     }
-    const mode = new FormData(e.target).get("mode");
-    if (e.submitter?.value === "race") race(task);
-    else runTask(task, mode);
+    schedule();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (state.view !== "run" || e.target.closest("input, textarea, select")) return;
+    if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); moveSelection(1); }
+    else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); moveSelection(-1); }
+    else if (e.key === "Enter") {
+      const row = selectedRow();
+      if (row && !row.runId && !row.confirm) runRow(row);
+    } else if (e.key === "/") { e.preventDefault(); input.focus(); }
   });
   document.querySelector("nav").addEventListener("click", (e) => {
     const v = e.target.closest("[data-view]")?.dataset.view;
@@ -407,13 +527,11 @@ function wire() {
   });
   document.querySelector(".logo").addEventListener("click", () => {
     state.view = "run";
-    state.activeRunId = null;
-    state.confirm = null;
     schedule();
   });
   $("#view").addEventListener("click", (e) => {
     const choice = e.target.closest("[data-confirm]")?.dataset.confirm;
-    if (choice) runTask(state.confirm.task, choice);
+    if (choice) runRow(selectedRow(), choice);
   });
   $("#view").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -439,6 +557,7 @@ source = await pickSource((ev) => {
   schedule();
 });
 document.body.dataset.source = source.kind;
+SEED.forEach(addRow);
 wire();
 refreshTools();
 render();
