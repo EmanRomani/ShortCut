@@ -1,26 +1,41 @@
 # Emmanuel's backend handoff
 
+## Deployed services
+
+| Service | URL |
+| --- | --- |
+| App API and dashboard placeholder | https://shortcut-app.shortcut-tech-league.workers.dev |
+| Events demo | https://events-demo.shortcut-tech-league.workers.dev |
+| Tracker demo | https://tracker-demo.shortcut-tech-league.workers.dev |
+
+All three Workers were deployed successfully on December 4, 2026. D1 `shortcut-db`, R2 `shortcut-shots`, and Vectorize `shortcut-tools` have been created. The configured bindings are `DB`, `SHOTS`, and `TOOLS_INDEX`; do not create duplicate resources or bindings. The app allowlist contains the two deployed demo origins.
+
+Production read checks passed in a browser: `/health` returned `{"ok":true,"service":"shortcut-app"}`, `/api/tools` returned `[]`, Events `/api/events` returned five events through its Durable Object, and Tracker `/api/track?id=1Z999AA10123456784` returned `Out for delivery`.
+
+The app homepage is still a placeholder. A full task/race demo requires Austin's runner/router/compiler/verifier and Amani's dashboard to be integrated as described below.
+
 ## Local startup
 
 Use Node 22.14 or newer. In the repository root:
 
 ```powershell
-npm install
-npm test
-npm run typecheck
-npx wrangler d1 migrations apply shortcut-db --local
+npm.cmd ci
+npm.cmd test
+npm.cmd run typecheck
 ```
 
 Run these in separate terminals:
 
 ```powershell
-npm run dev
-npm run dev:events
-npm run dev:tracker
+npm.cmd run dev
+npm.cmd run dev:events
+npm.cmd run dev:tracker
 ```
 
 App: `http://localhost:8787`; Events: `http://localhost:8791`; Tracker: `http://localhost:8792`.
-The original flight/product demo remains available with `npx wrangler dev --config demos/site/wrangler.jsonc --port 8790`.
+The original flight/product demo remains available with `npx.cmd wrangler dev --config demos/site/wrangler.jsonc --port 8790`.
+
+The committed app configuration now allows the deployed demo URLs and uses remote D1 (`remote: true`, as selected during account setup). For tasks against local demos, override `ALLOWED_ORIGINS` in a local `.dev.vars` file to include `http://localhost:8791,http://localhost:8792`. For an isolated local database, also set the D1 binding's `remote` option to `false` and apply the schema with `npx.cmd wrangler d1 migrations apply shortcut-db --local`. Do not commit local-only overrides when deploying.
 
 ## Austin: agent and compiler integration
 
@@ -60,35 +75,22 @@ WebSocket snapshots already contain historical events: render the snapshot or re
 - Toggle “API change” in Events to persistently switch RSVP to `/api/v2/rsvp` and make the old endpoint return 410. Switch off to restore it. `BREAKING=1` can also force this in Worker configuration.
 - RSVP retries for the same event/email return the existing confirmation and do not consume another spot. RSVP data and API-change state live in a Durable Object.
 
-## Cloudflare setup and deployment
+## Redeployment
 
-From your own terminal:
-
-```powershell
-npx wrangler login
-npx wrangler d1 create shortcut-db
-npx wrangler r2 bucket create shortcut-shots
-npx wrangler vectorize create shortcut-tools --dimensions=768 --metric=cosine
-```
-
-Copy the returned database ID into root `wrangler.jsonc`. The Vectorize binding is scaffolded for Austin's optional matcher; remove it from configuration if the team chooses not to use it. Deploy the demos:
+Resources are already provisioned and the database ID is configured. To publish subsequent changes from the repository root:
 
 ```powershell
-npx wrangler deploy --config demos/events/wrangler.jsonc
-npx wrangler deploy --config demos/tracker/wrangler.jsonc
+npx.cmd wrangler deploy --config demos/events/wrangler.jsonc
+npx.cmd wrangler deploy --config demos/tracker/wrangler.jsonc
+npx.cmd wrangler deploy
 ```
 
-Replace `ALLOWED_ORIGINS` with the two exact deployed origins, then:
+Run `npx.cmd wrangler login` if authentication has expired. Apply any new D1 migration before publishing code that depends on it: `npx.cmd wrangler d1 migrations apply shortcut-db --remote`. A binding prompt should be declined when it would duplicate an existing configured binding.
 
-```powershell
-npx wrangler d1 migrations apply shortcut-db --remote
-npm run deploy
-```
-
-No cloud resources were provisioned or deployed by these local changes. D1/R2 setup, a working Cloudflare login, and the agent/router/dashboard integrations are still required for a complete live demo. MCP, automatic self-healing, tool rate limiting, and production browser queuing remain follow-on work.
+The agent/router/dashboard integrations are still required for a complete live demo. MCP, automatic self-healing, tool rate limiting, and production browser queuing remain follow-on work.
 
 ## Verification
 
 `npm test` runs dependency-free Node tests against the real executor and demo handlers with an in-memory Durable Object storage substitute. They cover parameter validation, URL encoding, prerequisites, origin/redirect blocking, failed upstream calls, missing output paths, RSVP/CSRF/idempotency, API changes, and tracking.
 
-Verification after installing dependencies: all seven tests and `npm run typecheck` passed. Wrangler dry-run builds passed for the app, Events, and Tracker Workers. Local runtime checks returned 200 for the demo HTML and tracking API. Calls into Durable Objects returned an internal runtime error in this restricted session; a minimal unrelated Durable Object reproduced the same error, including when extending `DurableObject`. This leaves Durable Object persistence, live WebSockets, and D1/R2 integration unverified in the runtime. Check `/api/events` with `npm.cmd run dev:events` in a normal terminal before deployment. No cloud deployment was attempted.
+All seven unit tests and `npm.cmd run typecheck` passed. Wrangler dry-run builds passed for all three deployed Workers. Local runtime checks returned 200 for the demo HTML and tracking API. Durable Object calls failed in the restricted development session, including a minimal unrelated test object; the user subsequently confirmed the Events API worked from their normal terminal, and the deployed Events API was verified directly in a browser. Production D1 reads also passed through `/api/tools`. Run completion, live WebSocket streaming, R2 writes, and an end-to-end fast/slow race still need runtime verification after the team integrations are connected.
