@@ -32,5 +32,7 @@ export interface RunTrace {
   embeddingCalls: number;
   createdAt: number;
   ms?: number;
+  toolId?: string;
+  metricsError?: string;
   status: "queued" | "running" | "completed" | "failed";
 }

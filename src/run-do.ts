@@ -21,6 +21,8 @@ export class RunDurableObject {
           payload TEXT NOT NULL
         )
       `);
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS steps (seq INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL)");
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS requests (seq INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL)");
     });
   }
 
@@ -31,7 +33,7 @@ export class RunDurableObject {
     if (url.pathname === "/stored-trace" && request.method === "GET") return this.getStoredTrace();
     const screenshotMatch = url.pathname.match(/^\/screenshot\/(\d+)$/);
     if (screenshotMatch && request.method === "GET") return this.getScreenshot(Number(screenshotMatch[1]));
-    if (url.pathname === "/ws") return this.openSocket();
+    if (url.pathname === "/ws") return request.headers.get("upgrade")?.toLowerCase() === "websocket" ? this.openSocket() : new Response("WebSocket upgrade required", {status:426});
     if (url.pathname === "/emit" && request.method === "POST") return this.emitFromWorker(request);
     if (url.pathname === "/fail" && request.method === "POST") return this.fail(request);
     return new Response("Not found", { status: 404 });
@@ -41,6 +43,7 @@ export class RunDurableObject {
     const body = (await request.json()) as { instruction?: string; startingUrl?: string; forcedMode?: "slow" | "fast"; path?: "slow" | "fast" };
     if (!body.instruction?.trim()) return Response.json({ error: "instruction is required" }, { status: 400 });
     const runId = new URL(request.url).searchParams.get("runId") ?? crypto.randomUUID();
+    if(this.ctx.storage.sql.exec("SELECT id FROM trace WHERE id = 1").toArray().length) return Response.json({error:"run already started"},{status:409});
     const trace: RunTrace = {
       runId,
       instruction: body.instruction.trim(),
@@ -99,7 +102,7 @@ export class RunDurableObject {
     await this._env.DB.prepare("UPDATE runs SET path = ?, status = 'failed', failure_reason = ?, ended_at = ?, elapsed_ms = ? WHERE id = ?")
       .bind(trace.path ?? "slow", trace.failureReason, Date.now(), trace.ms, trace.runId).run();
     await this._env.DB.prepare("INSERT OR REPLACE INTO metrics (run_id, path, elapsed_ms, llm_calls, embedding_calls, steps, outcome, failure_reason) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?)")
-      .bind(trace.runId, trace.path ?? "slow", trace.ms, trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.failureReason).run();
+      .bind(trace.runId, trace.path ?? "slow", trace.ms, trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.failureReason).run().catch(error => { trace.metricsError = String(error); });
     await this.persistTrace(trace);
     this.saveTrace(trace);
     this.broadcast(event);
@@ -126,21 +129,30 @@ export class RunDurableObject {
     }
     const event: RunEvent = { type: incoming.type, runId: trace.runId, t: Date.now(), data: eventData };
     trace.events.push(event);
-    if (event.type === "step") trace.steps.push(event.data);
-    if (event.type === "request") trace.requests.push(event.data);
-    if (event.type === "done") {
+    if (event.type === "step") { trace.steps.push(event.data); this.ctx.storage.sql.exec("INSERT INTO steps (payload) VALUES (?)",JSON.stringify(event.data)); }
+    if (event.type === "request") { trace.requests.push(event.data); this.ctx.storage.sql.exec("INSERT INTO requests (payload) VALUES (?)",JSON.stringify(event.data)); }
+    if(event.type === "llm_call") trace.llmCalls += 1;
+    if (event.type === "step" || (event.type === "status" && (event.data as {status?:string}).status === "running")) {
+      await this._env.DB.prepare("UPDATE runs SET status = 'running', started_at = COALESCE(started_at, ?) WHERE id = ? AND status = 'queued'").bind(Date.now(),trace.runId).run();
+    }
+    if (event.type === "status" && (event.data as {status?:string}).status === "running") trace.status = "running";
+    if (event.type === "step" && trace.status === "queued") trace.status = "running";
+    if (event.type === "done" || event.type === "fast_done") {
       const data = event.data as { answer?: string; ms?: number; llmCalls?: number };
       trace.status = "completed";
-      trace.answer = data.answer;
-      trace.ms = data.ms;
+      trace.answer = typeof data.answer === "string" ? data.answer : JSON.stringify(data.answer);
+      trace.ms = Math.max(0, Date.now() - trace.createdAt);
+      if(event.type === "fast_done") trace.path = "fast";
+      trace.toolId = (event.data as {toolId?:string}).toolId;
       trace.llmCalls = data.llmCalls ?? trace.llmCalls;
       const endedAt = Date.now();
       await this._env.DB.prepare("UPDATE runs SET path = ?, status = 'completed', answer = ?, ended_at = ?, elapsed_ms = ?, llm_calls = ?, embedding_calls = ?, steps = ? WHERE id = ?")
         .bind(trace.path ?? "slow", trace.answer ?? "", endedAt, trace.ms ?? Math.max(0, endedAt - trace.createdAt), trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.runId).run();
-      await this._env.DB.prepare("INSERT OR REPLACE INTO metrics (run_id, path, tool_id, elapsed_ms, llm_calls, embedding_calls, steps, outcome) VALUES (?, ?, NULL, ?, ?, ?, ?, 'completed')")
-        .bind(trace.runId, trace.path ?? "slow", trace.ms ?? Math.max(0, endedAt - trace.createdAt), trace.llmCalls, trace.embeddingCalls, trace.steps.length).run();
+      await this._env.DB.prepare("UPDATE runs SET tool_id = ? WHERE id = ?").bind(trace.toolId??null,trace.runId).run();
+      await this._env.DB.prepare("INSERT OR REPLACE INTO metrics (run_id, path, tool_id, elapsed_ms, llm_calls, embedding_calls, steps, outcome) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed')")
+        .bind(trace.runId, trace.path ?? "slow", trace.toolId??null, trace.ms ?? Math.max(0, endedAt - trace.createdAt), trace.llmCalls, trace.embeddingCalls, trace.steps.length).run().catch(error => { trace.metricsError = String(error); });
     }
-    if (event.type === "error") {
+    if (event.type === "error" && trace.status !== "completed") {
       trace.status = "failed";
       const data = event.data as { stage?: string; message?: string };
       trace.failureReason = data.message ?? "run failed";
@@ -149,7 +161,7 @@ export class RunDurableObject {
       await this._env.DB.prepare("UPDATE runs SET path = ?, status = 'failed', failure_reason = ?, ended_at = ?, elapsed_ms = ?, llm_calls = ?, embedding_calls = ?, steps = ? WHERE id = ?")
         .bind(trace.path ?? "slow", trace.failureReason, endedAt, trace.ms, trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.runId).run();
       await this._env.DB.prepare("INSERT OR REPLACE INTO metrics (run_id, path, elapsed_ms, llm_calls, embedding_calls, steps, outcome, failure_reason) VALUES (?, ?, ?, ?, ?, ?, 'failed', ?)")
-        .bind(trace.runId, trace.path ?? "slow", trace.ms, trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.failureReason).run();
+        .bind(trace.runId, trace.path ?? "slow", trace.ms, trace.llmCalls, trace.embeddingCalls, trace.steps.length, trace.failureReason).run().catch(error => { trace.metricsError = String(error); });
     }
     this.ctx.storage.sql.exec("INSERT INTO events (payload) VALUES (?)", JSON.stringify(event));
     this.saveTrace(trace);
@@ -186,7 +198,7 @@ export class RunDurableObject {
 
   private broadcast(event: RunEvent): void {
     const payload = JSON.stringify(event);
-    for (const socket of this.sockets) {
+    for (const socket of this.ctx.getWebSockets()) {
       try {
         socket.send(payload);
       } catch {
