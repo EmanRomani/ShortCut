@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortcut: a browser agent that compiles itself into an API</title>
+<meta name="description" content="Shortcut watches a browser agent do a web task once, then compiles the request that did the work into a typed tool. Built entirely on Cloudflare.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+<script src="./transition.js"></script>
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="./design.html" title="Design system">Shortcut<svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg></a>
+  <div class="links">
+    <a href="./writeup.html">Write-up</a>
+    <a href="https://REPLACE-SUBMISSION-LINK">Submission</a>
+    <a class="gh" href="https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <a class="button" href="https://shortcut-app.shortcut-tech-league.workers.dev">Open the app</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas class="sky hero-sky" aria-hidden="true"></canvas>
+  <div class="hero-copy">
+    <h1>A browser agent that compiles itself into an API</h1>
+    <p class="sub">Shortcut does a web task once in a real browser, then turns it into one direct call</p>
+    <a class="taskbox" href="https://shortcut-app.shortcut-tech-league.workers.dev">
+      <span class="typed"><span id="typed">RSVP Amani to the ColorStack Social</span><span class="cursor"></span></span>
+      <span class="go mono">Try it</span>
+    </a>
+    <p class="fine built"><svg class="cf" viewBox="0 6.8 24 10.8" aria-hidden="true"><path fill="#f38020" d="M16.5088 16.8447c.1475-.5068.0908-.9707-.1553-1.3154-.2246-.3164-.6045-.499-1.0615-.5205l-8.6592-.1123a.1559.1559 0 0 1-.1333-.0713c-.0283-.042-.0351-.0986-.021-.1553.0278-.084.1123-.1484.2036-.1562l8.7359-.1123c1.0351-.0489 2.1601-.8868 2.5537-1.9136l.499-1.3013c.0215-.0561.0293-.1128.0147-.168-.5625-2.5463-2.835-4.4453-5.5499-4.4453-2.5039 0-4.6284 1.6177-5.3876 3.8614-.4927-.3658-1.1187-.5625-1.794-.499-1.2026.119-2.1665 1.083-2.2861 2.2856-.0283.31-.0069.6128.0635.894C1.5683 13.171 0 14.7754 0 16.752c0 .1748.0142.3515.0352.5273.0141.083.0844.1475.1689.1475h15.9814c.0909 0 .1758-.0645.2032-.1553l.12-.4268z"/><path fill="#faad3f" d="M19.2656 11.2813c-.0771 0-.1611 0-.2383.0112-.0566 0-.1054.0415-.127.0976l-.3378 1.1744c-.1475.5068-.0918.9707.1543 1.3164.2256.3164.6055.498 1.0625.5195l1.8437.1133c.0557 0 .1055.0263.1329.0703.0283.043.0351.1074.0214.1562-.0283.084-.1132.1485-.204.1553l-1.921.1123c-1.041.0488-2.1582.8867-2.5527 1.914l-.1406.3585c-.0283.0713.0215.1416.0986.1416h6.5977c.0771 0 .1474-.0489.169-.126.1122-.4082.1757-.837.1757-1.2803 0-2.6025-2.125-4.727-4.7344-4.727"/></svg><span>Built on Cloudflare: <a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener">Workers</a>, <a href="https://developers.cloudflare.com/browser-rendering/" target="_blank" rel="noopener">Browser Rendering</a>, <a href="https://developers.cloudflare.com/workers-ai/" target="_blank" rel="noopener">Workers AI</a>, <a href="https://developers.cloudflare.com/durable-objects/" target="_blank" rel="noopener">Durable Objects</a>, <a href="https://developers.cloudflare.com/d1/" target="_blank" rel="noopener">D1</a>, <a href="https://developers.cloudflare.com/r2/" target="_blank" rel="noopener">R2</a> and <a href="https://developers.cloudflare.com/vectorize/" target="_blank" rel="noopener">Vectorize</a></span></p>
+  </div>
+  <div class="runs">
+    <div class="filters" role="group" aria-label="Filter recorded runs">
+      <span class="label">Recorded runs</span>
+      <div class="chips">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="demo" aria-pressed="false">Demo sites</button>
+        <button type="button" data-filter="real" aria-pressed="false">Real sites</button>
+        <button type="button" data-filter="compiled" aria-pressed="false">Compiled</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</header>
+
+<section class="how" id="how">
+  <h2>From a clicked task to an API call, Shortcut does the compiling</h2>
+  <p class="others-line">Browser agents like <span class="olist"><img src="./img/logos/openai.svg" alt="ChatGPT agent" title="ChatGPT agent"><img src="./img/logos/claude.svg" alt="Claude in Chrome" title="Claude in Chrome"><img src="./img/logos/perplexity.svg" alt="Comet" title="Comet"><img src="./img/logos/browser-use.png" alt="Browser Use" title="Browser Use"><img src="./img/logos/browserbase.svg" alt="Stagehand" title="Stagehand"><img src="./img/logos/skyvern.png" alt="Skyvern" title="Skyvern"></span> open a browser on every run. Shortcut opens it once, then calls the API.</p>
+  <ol class="cols">
+    <li>
+      <figure><img src="./img/run-live.jpg" alt="The dashboard showing the agent's first run through the Events site."></figure>
+      <span class="mono n">01</span>
+      <h3>Watch the first run</h3>
+      <p>A real browser does the task while every request the page makes is recorded.</p>
+    </li>
+    <li>
+      <figure><img src="./img/compile.jpg" alt="The compile card with a field-by-field diff of two runs."></figure>
+      <span class="mono n">02</span>
+      <h3>Compile the request</h3>
+      <p>Two runs with different inputs show which fields are parameters. The result is a typed, verified tool.</p>
+    </li>
+    <li>
+      <figure><img src="./img/fast.jpg" alt="A fast-path answer from the compiled tool, with no browser."></figure>
+      <span class="mono n">03</span>
+      <h3>Call it directly</h3>
+      <p>The next run skips the browser. If the site changes, Shortcut recompiles on its own.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="cta">
+  <h2>Read how we built it</h2>
+  <p>The problem, the compiler, the diagrams, and what every Cloudflare product does in it.</p>
+  <div class="cta-row">
+    <a class="button" href="./writeup.html">Read the write-up</a>
+    <a class="ghost" href="https://REPLACE-SUBMISSION-LINK">View our submission</a>
+    <a class="ghost" href="https://shortcut-app.shortcut-tech-league.workers.dev">Open the app</a>
+  </div>
+</section>
+
+<footer class="foot">
+  <canvas id="sky" class="sky" aria-hidden="true"></canvas>
+  <div class="foot-in">
+    <a class="logo" href="./design.html" title="Design system">Shortcut<svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg></a>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="./writeup.html">Write-up</a>
+      <a href="https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-">Source</a>
+      <a href="https://REPLACE-SUBMISSION-LINK">Submission</a>
+    </nav>
+    <p class="foot-meta"><span><a href="https://www.linkedin.com/in/amanibobo">Amani</a>, <a href="https://www.linkedin.com/in/REPLACE-EMMANUEL">Emmanuel</a> and <a href="https://www.linkedin.com/in/REPLACE-AUSTIN">Austin</a></span><span>Tech League, Best Use of Cloudflare</span></p>
+  </div>
+</footer>
+
+<script src="./grid.js"></script>
+<script src="./bits.js"></script>
+<script src="./sky.js"></script>
+</body>
+</html>

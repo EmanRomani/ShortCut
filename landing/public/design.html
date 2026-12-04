@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortcut design system</title>
+<meta name="description" content="The colors, type, shapes, components and motion behind Shortcut's landing page and app.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./design.css">
+<script src="./transition.js"></script>
+</head>
+<body>
+<nav class="nav">
+  <a class="logo" href="./">Shortcut<svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg></a>
+  <div class="links">
+    <a href="./">Home</a>
+    <a href="./writeup.html">Write-up</a>
+    <a class="gh" href="https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </div>
+</nav>
+
+<header class="ds-head">
+  <canvas class="sky ds-sky" aria-hidden="true"></canvas>
+  <h1>Design system</h1>
+  <p class="sub">The colors, type, shapes, parts and motion behind Shortcut's landing page and app. Click any color to copy it.</p>
+</header>
+
+<div class="ds">
+  <aside class="toc" aria-label="Sections">
+    <a href="#color">Color</a>
+    <a href="#type">Type</a>
+    <a href="#shape">Shape</a>
+    <a href="#elevation">Elevation</a>
+    <a href="#spacing">Spacing</a>
+    <a href="#components">Components</a>
+    <a href="#icons">Icons</a>
+    <a href="#motion">Motion</a>
+    <a href="#materials">Materials</a>
+  </aside>
+
+  <main class="ds-main">
+
+    <section id="color">
+      <h2>Color</h2>
+      <p class="lede">Mostly ink on white. Orange is spent only where something matters: the key request, the fast path, a compiled tool.</p>
+
+      <h3>Neutrals</h3>
+      <div class="swatches">
+        <button class="sw-card" data-copy="#1a1a1a"><span class="chip" style="background:#1a1a1a"></span><b>Ink</b><code>--ink #1a1a1a</code><small>Headings, primary buttons, the logo</small></button>
+        <button class="sw-card" data-copy="#262921"><span class="chip" style="background:#262921"></span><b>Body</b><code>--body #262921</code><small>Long-form text in the write-up</small></button>
+        <button class="sw-card" data-copy="#5d6256"><span class="chip" style="background:#5d6256"></span><b>Muted</b><code>--muted #5d6256</code><small>Secondary text, labels</small></button>
+        <button class="sw-card" data-copy="#7d8175"><span class="chip" style="background:#7d8175"></span><b>Faint</b><code>--faint #7d8175</code><small>Captions, metadata, placeholders</small></button>
+        <button class="sw-card" data-copy="#e7e7e3"><span class="chip" style="background:#e7e7e3"></span><b>Line</b><code>--line #e7e7e3</code><small>Hairlines and card rings</small></button>
+        <button class="sw-card" data-copy="#f6f6f5"><span class="chip" style="background:#f6f6f5"></span><b>Panel</b><code>--panel #f6f6f5</code><small>Pills, step rows, quiet fills</small></button>
+        <button class="sw-card" data-copy="#ffffff"><span class="chip" style="background:#fff"></span><b>Paper</b><code>#ffffff</code><small>Every page and card</small></button>
+      </div>
+
+      <h3>Accent</h3>
+      <div class="swatches">
+        <button class="sw-card" data-copy="#f38020"><span class="chip" style="background:#f38020"></span><b>Orange</b><code>--accent #f38020</code><small>Key request, tool calls, the fast lane</small></button>
+        <button class="sw-card" data-copy="#fdf1e6"><span class="chip" style="background:#fdf1e6"></span><b>Orange soft</b><code>--accent-soft #fdf1e6</code><small>Behind accent text, POST chips</small></button>
+        <button class="sw-card" data-copy="#a4500a"><span class="chip" style="background:#a4500a"></span><b>Orange ink</b><code>--accent-ink #a4500a</code><small>Readable orange text, tool names</small></button>
+      </div>
+
+      <h3>Status</h3>
+      <div class="swatches">
+        <button class="sw-card" data-copy="#2f7d4f"><span class="chip" style="background:#2f7d4f"></span><b>Pass</b><code>--pass #2f7d4f</code><small>Verified tools, checks that passed</small></button>
+        <button class="sw-card" data-copy="#b4232a"><span class="chip" style="background:#b4232a"></span><b>Fail</b><code>--fail #b4232a</code><small>Failed checks, a broken endpoint</small></button>
+        <button class="sw-card" data-copy="#fbeceb"><span class="chip" style="background:#fbeceb"></span><b>Fail soft</b><code>--fail-soft #fbeceb</code><small>Behind error text</small></button>
+      </div>
+
+      <h3>Sky</h3>
+      <div class="swatches">
+        <button class="sw-card" data-copy="#a9d0f4"><span class="chip" style="background:#a9d0f4"></span><b>Sky deep</b><code>#a9d0f4</code><small>Densest pixel cells</small></button>
+        <button class="sw-card" data-copy="#bfdcf7"><span class="chip" style="background:#bfdcf7"></span><b>Sky mid</b><code>#bfdcf7</code><small>Most of the sky</small></button>
+        <button class="sw-card" data-copy="#d4e8fa"><span class="chip" style="background:#d4e8fa"></span><b>Sky light</b><code>#d4e8fa</code><small>Cloud edges</small></button>
+        <button class="sw-card" data-copy="#f9c08f"><span class="chip" style="background:#f9c08f"></span><b>Sunset</b><code>#f9c08f</code><small>Warm patches</small></button>
+        <button class="sw-card" data-copy="#f4c6d2"><span class="chip" style="background:#f4c6d2"></span><b>Blush</b><code>#f4c6d2</code><small>The rare pink cell</small></button>
+      </div>
+    </section>
+
+    <section id="type">
+      <h2>Type</h2>
+      <p class="lede">One sans for everything people read, one mono for anything a machine wrote: paths, tool names, numbers from a run.</p>
+      <div class="type-rows">
+        <div class="type-row"><div class="meta"><b>Display</b><span>Neue Haas Display, Helvetica Neue · 44 / 300</span></div><p class="t-display">A browser agent that compiles itself into an API</p></div>
+        <div class="type-row"><div class="meta"><b>Title</b><span>Neue Haas Display · 22 / 400</span></div><p class="t-title">Call a compiled tool yourself</p></div>
+        <div class="type-row"><div class="meta"><b>Body</b><span>Neue Haas Display · 16 / 400</span></div><p class="t-body">Shortcut does a web task once in a real browser, then turns it into one direct call.</p></div>
+        <div class="type-row"><div class="meta"><b>Small</b><span>Neue Haas Display · 13 / 400</span></div><p class="t-small">Verified, v2, 1 call</p></div>
+        <div class="type-row"><div class="meta"><b>Mono</b><span>IBM Plex Mono · 12.5 / 400</span></div><p class="t-mono">POST /api/v2/rsvp · events_rsvp · 267 ms</p></div>
+        <div class="type-row"><div class="meta"><b>Wordmark</b><span>Plus Jakarta Sans · 700</span></div><p class="logo t-logo">Shortcut<svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg></p></div>
+      </div>
+    </section>
+
+    <section id="shape">
+      <h2>Shape</h2>
+      <p class="lede">Soft corners that grow with the size of the thing. Pills for anything you toggle.</p>
+      <div class="shapes">
+        <figure><span style="border-radius:6px"></span><figcaption>6<small>Run tiles</small></figcaption></figure>
+        <figure><span style="border-radius:8px"></span><figcaption>8<small>Buttons</small></figcaption></figure>
+        <figure><span style="border-radius:11px"></span><figcaption>11<small>Toolbar, inputs</small></figcaption></figure>
+        <figure><span style="border-radius:12px"></span><figcaption>12<small>Cards</small></figcaption></figure>
+        <figure><span style="border-radius:16px"></span><figcaption>16<small>Panels</small></figcaption></figure>
+        <figure><span style="border-radius:20px"></span><figcaption>20<small>The tour</small></figcaption></figure>
+        <figure><span style="border-radius:999px"></span><figcaption>Full<small>Pills, dots</small></figcaption></figure>
+      </div>
+    </section>
+
+    <section id="elevation">
+      <h2>Elevation</h2>
+      <p class="lede">A hairline ring does most of the work. Shadows stay low and wide, never dark.</p>
+      <div class="elev">
+        <div class="e e1"><b>Hairline</b><code>0 0 0 1px line</code><small>Tiles, chips, quiet cards</small></div>
+        <div class="e e2"><b>Card</b><code>0 1px 2px / 0 8px 28px</code><small>Run cards, the inspector</small></div>
+        <div class="e e3"><b>Lifted</b><code>0 10px 30px</code><small>Hover, dialogs, the tour</small></div>
+        <div class="e e4"><b>Key</b><code>orange ring + glow</code><small>The one request that matters</small></div>
+      </div>
+    </section>
+
+    <section id="spacing">
+      <h2>Spacing</h2>
+      <p class="lede">A 4px base. Tight inside a component, generous between sections.</p>
+      <div class="space">
+        <div><code>4</code><i style="width:4px"></i><small>Icon to label</small></div>
+        <div><code>8</code><i style="width:8px"></i><small>Rows in a list</small></div>
+        <div><code>12</code><i style="width:12px"></i><small>Card padding, small</small></div>
+        <div><code>16</code><i style="width:16px"></i><small>Grid gaps</small></div>
+        <div><code>24</code><i style="width:24px"></i><small>Between groups</small></div>
+        <div><code>32</code><i style="width:32px"></i><small>Panel padding</small></div>
+        <div><code>64</code><i style="width:64px"></i><small>Page gutters</small></div>
+        <div><code>120</code><i style="width:120px"></i><small>Between sections</small></div>
+      </div>
+    </section>
+
+    <section id="components">
+      <h2>Components</h2>
+      <p class="lede">The parts from the app and this site. Everything below is live.</p>
+      <div class="specimens">
+        <figure class="spec wide">
+          <div class="stage-sm">
+            <a class="button" href="#components">Open the app</a>
+            <a class="btn-outline" href="#components">View our submission</a>
+            <button class="btn-run" type="button"><svg width="10" height="11" viewBox="0 0 10 11" aria-hidden="true"><path d="M1 1.2v8.6c0 .5.5.8.9.5l7-4.3c.4-.2.4-.8 0-1L1.9.7C1.5.4 1 .7 1 1.2z" fill="currentColor"/></svg>Run all</button>
+            <button class="btn-run call" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>Call events_rsvp</button>
+          </div>
+          <figcaption>Buttons<small>Ink for the one thing to do, outline for the rest</small></figcaption>
+        </figure>
+        <figure class="spec">
+          <div class="stage-sm">
+            <div class="modes" role="radiogroup" aria-label="Mode">
+              <span class="pill"></span>
+              <label><input type="radio" name="m" checked>Auto</label>
+              <label><input type="radio" name="m">Browser</label>
+              <label><input type="radio" name="m">Tool</label>
+            </div>
+          </div>
+          <figcaption>Mode toggle<small>A pill slides to the choice</small></figcaption>
+        </figure>
+        <figure class="spec">
+          <div class="stage-sm">
+            <div class="tabs" role="group" aria-label="Filter">
+              <button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Demo sites</button><button type="button" aria-pressed="false">Real sites</button>
+            </div>
+          </div>
+          <figcaption>Filters<small>Underline marks the active one</small></figcaption>
+        </figure>
+        <figure class="spec">
+          <div class="stage-sm col">
+            <div class="row"><span class="mchip post">POST</span><span class="mchip get">GET</span></div>
+            <div class="row"><span class="st ok">Verified</span><span class="st live">Verifying</span><span class="st bad">Failed checks</span></div>
+          </div>
+          <figcaption>Chips and status<small>Method in mono, status as a dot</small></figcaption>
+        </figure>
+        <figure class="spec">
+          <div class="stage-sm col">
+            <label class="field-l">email<input type="email" placeholder="name@example.com"></label>
+          </div>
+          <figcaption>Input<small>Soft orange ring on focus</small></figcaption>
+        </figure>
+        <figure class="spec wide">
+          <div class="stage-sm">
+            <div class="taskbox ds-task"><span class="typed"><span id="ds-typed">Track package 1Z999AA10123456784</span><span class="cursor"></span></span><span class="go mono">Try it</span></div>
+          </div>
+          <figcaption>Task box<small>Types through example tasks</small></figcaption>
+        </figure>
+        <figure class="spec">
+          <div class="stage-sm">
+            <div class="tcard"><div class="top"><span class="mono">events_rsvp</span><span class="mchip post">POST</span></div><div class="meta"><span class="st ok">Verified</span><span>v2, 1 call</span></div></div>
+          </div>
+          <figcaption>Tool card<small>Name, method, status, use count</small></figcaption>
+        </figure>
+        <figure class="spec">
+          <div class="stage-sm">
+            <div class="req key"><span class="tag">Key</span><div class="line"><span class="m">POST</span><span>/api/rsvp</span></div><div class="skel"><b style="height:40%"></b><b style="height:70%"></b><b style="height:30%"></b><b style="height:90%"></b><b style="height:55%"></b><b style="height:35%"></b><b style="height:75%"></b></div></div>
+          </div>
+          <figcaption>Request card<small>The key one gets the orange ring</small></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="icons">
+      <h2>Icons</h2>
+      <p class="lede">Few, drawn with a 1.8 stroke, round caps. Brand marks only where they link out.</p>
+      <div class="icons">
+        <figure><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg><figcaption>Mark</figcaption></figure>
+        <figure><svg viewBox="0 0 10 11"><path d="M1 1.2v8.6c0 .5.5.8.9.5l7-4.3c.4-.2.4-.8 0-1L1.9.7C1.5.4 1 .7 1 1.2z" fill="currentColor"/></svg><figcaption>Run</figcaption></figure>
+        <figure><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg><figcaption>Call</figcaption></figure>
+        <figure><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M10 9v5"/><circle cx="10" cy="6.2" r=".6" fill="currentColor"/></svg><figcaption>Info</figcaption></figure>
+        <figure><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><figcaption>Check</figcaption></figure>
+        <figure><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><figcaption>GitHub</figcaption></figure>
+        <figure><svg viewBox="0 0 16 16"><path fill="currentColor" d="M3.6 5.5h-2v8h2v-8zM2.6 2a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zM14.5 9c0-2.4-1.3-3.6-3-3.6-1.4 0-2 .8-2.4 1.3V5.5h-2v8h2V9.4c0-1.1.2-2.2 1.6-2.2 1.3 0 1.4 1.3 1.4 2.3v4h2.4V9z"/></svg><figcaption>LinkedIn</figcaption></figure>
+        <figure><svg viewBox="0 6.8 24 10.8"><path fill="#f38020" d="M16.5088 16.8447c.1475-.5068.0908-.9707-.1553-1.3154-.2246-.3164-.6045-.499-1.0615-.5205l-8.6592-.1123a.1559.1559 0 0 1-.1333-.0713c-.0283-.042-.0351-.0986-.021-.1553.0278-.084.1123-.1484.2036-.1562l8.7359-.1123c1.0351-.0489 2.1601-.8868 2.5537-1.9136l.499-1.3013c.0215-.0561.0293-.1128.0147-.168-.5625-2.5463-2.835-4.4453-5.5499-4.4453-2.5039 0-4.6284 1.6177-5.3876 3.8614-.4927-.3658-1.1187-.5625-1.794-.499-1.2026.119-2.1665 1.083-2.2861 2.2856-.0283.31-.0069.6128.0635.894C1.5683 13.171 0 14.7754 0 16.752c0 .1748.0142.3515.0352.5273.0141.083.0844.1475.1689.1475h15.9814c.0909 0 .1758-.0645.2032-.1553l.12-.4268z"/><path fill="#faad3f" d="M19.2656 11.2813c-.0771 0-.1611 0-.2383.0112-.0566 0-.1054.0415-.127.0976l-.3378 1.1744c-.1475.5068-.0918.9707.1543 1.3164.2256.3164.6055.498 1.0625.5195l1.8437.1133c.0557 0 .1055.0263.1329.0703.0283.043.0351.1074.0214.1562-.0283.084-.1132.1485-.204.1553l-1.921.1123c-1.041.0488-2.1582.8867-2.5527 1.914l-.1406.3585c-.0283.0713.0215.1416.0986.1416h6.5977c.0771 0 .1474-.0489.169-.126.1122-.4082.1757-.837.1757-1.2803 0-2.6025-2.125-4.727-4.7344-4.727"/></svg><figcaption>Cloudflare</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="motion">
+      <h2>Motion</h2>
+      <p class="lede">Quick to respond, slow to settle. Hover the rows to replay. Everything stops for reduced motion.</p>
+      <div class="motion">
+        <div class="mrow"><span class="demo"><span class="cursor"></span></span><b>Blink</b><code>1s steps</code><small>The task box cursor</small></div>
+        <div class="mrow"><span class="demo"><span class="spinner"></span></span><b>Spin</b><code>0.9s linear</code><small>Running, calling</small></div>
+        <div class="mrow"><span class="demo"><span class="st live"></span></span><b>Pulse</b><code>1.4s ease-in-out</code><small>Something is live</small></div>
+        <div class="mrow replay"><span class="demo"><span class="rise"></span></span><b>Rise</b><code>0.35s cubic-bezier(.2,.7,.2,1)</code><small>New steps and requests arriving</small></div>
+        <div class="mrow replay"><span class="demo"><span class="grow"></span></span><b>Grow</b><code>0.5s cubic-bezier(.3,.7,.2,1)</code><small>Timing bars, the race</small></div>
+        <div class="mrow"><span class="demo"><span class="slide"><i></i></span></span><b>Slide</b><code>0.28s cubic-bezier(.3,.8,.3,1)</code><small>The mode pill, tabs</small></div>
+      </div>
+    </section>
+
+    <section id="materials">
+      <h2>Materials</h2>
+      <p class="lede">Three backgrounds, each with one job.</p>
+      <div class="materials">
+        <figure><div class="mat"><canvas class="sky" aria-hidden="true"></canvas></div><figcaption>Pixel sky<small>Value noise on a 5px grid, blue with warm patches. Hero, footer, the app's task sheet.</small></figcaption></figure>
+        <figure><div class="mat dots"></div><figcaption>Dot grid<small>14px dots on warm white. Behind the tour videos.</small></figcaption></figure>
+        <figure><div class="mat lines"></div><figcaption>Line grid<small>28px lines with an orange glow. The tools page.</small></figcaption></figure>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./sky.js"></script>
+<script src="./design.js"></script>
+</body>
+</html>

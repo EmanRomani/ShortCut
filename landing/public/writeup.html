@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortcut write-up</title>
+<meta name="description" content="How we built Shortcut, a browser agent that compiles itself into an API, on Cloudflare.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./writeup.css">
+<script src="./transition.js"></script>
+</head>
+<body>
+<a class="crumb" href="./">
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg>
+  <span>Shortcut</span><span class="caret">&#9656;</span><span class="dim">Write-up</span>
+</a>
+
+<aside class="toc">
+  <a class="home" href="./">Home</a>
+  <nav>
+    <a href="#intro">Intro</a>
+    <a href="#problem">Problem</a>
+    <a href="#others">Other agents</a>
+    <a href="#solution">Solution</a>
+    <a href="#goals">Goals</a>
+    <a href="#agent">The agent</a>
+    <a href="#compile">Compiling</a>
+    <a href="#verify">Verifying</a>
+    <a href="#route">Routing</a>
+    <a href="#race">Fast path</a>
+    <a href="#heal">Self-healing</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#stack">Stack</a>
+    <a href="#reflection">Reflection</a>
+  </nav>
+</aside>
+
+<main>
+  <div class="appicon">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg>
+  </div>
+
+  <section id="intro" class="intro">
+    <div>
+      <h2>Shortcut</h2>
+      <p>Shortcut is a browser agent that compiles itself into an API. The first time it does a web task, it clicks through the site in a real browser and records the network traffic.</p>
+      <p>Then it turns the request that did the work into a typed tool, so every run after that is one direct call. It runs entirely on Cloudflare.</p>
+      <div class="btns">
+    <a class="btn dark" href="https://REPLACE-SUBMISSION-LINK">View our submission</a>
+    <a class="btn" href="https://shortcut-app.shortcut-tech-league.workers.dev">Open the app</a>
+    <a class="btn" href="https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-">Source</a>
+  </div>
+    </div>
+    <div class="meta">
+      <h2>Team</h2>
+      <p><a class="li" href="https://www.linkedin.com/in/amanibobo"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.5h-2v8h2v-8zM2.6 2a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zM14.5 9c0-2.4-1.3-3.6-3-3.6-1.4 0-2 .8-2.4 1.3V5.5h-2v8h2V9.4c0-1.1.2-2.2 1.6-2.2 1.3 0 1.4 1.3 1.4 2.3v4h2.4V9z"/></svg>Amani</a></p>
+      <p><a class="li" href="https://www.linkedin.com/in/REPLACE-EMMANUEL"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.5h-2v8h2v-8zM2.6 2a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zM14.5 9c0-2.4-1.3-3.6-3-3.6-1.4 0-2 .8-2.4 1.3V5.5h-2v8h2V9.4c0-1.1.2-2.2 1.6-2.2 1.3 0 1.4 1.3 1.4 2.3v4h2.4V9z"/></svg>Emmanuel</a></p>
+      <p><a class="li" href="https://www.linkedin.com/in/REPLACE-AUSTIN"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3.6 5.5h-2v8h2v-8zM2.6 2a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zM14.5 9c0-2.4-1.3-3.6-3-3.6-1.4 0-2 .8-2.4 1.3V5.5h-2v8h2V9.4c0-1.1.2-2.2 1.6-2.2 1.3 0 1.4 1.3 1.4 2.3v4h2.4V9z"/></svg>Austin</a></p>
+      <p class="dim gap">Tech League, Best Use of Cloudflare</p>
+      <p>December 2026</p>
+    </div>
+  </section>
+
+  <figure class="panel cover">
+    <div class="window"><img src="./img/run-view.jpg" alt="The Shortcut dashboard during a run: the browser screenshot on the left, the network panel and the compiled tool on the right."></div>
+  </figure>
+  <div class="row-13">
+    <figure class="panel center"><img class="card" src="./img/fast.jpg" alt="A fast-path answer card: Confirmed, code HM-0954, from events_rsvp with no browser."></figure>
+    <figure class="panel center"><img class="card" src="./img/network.jpg" alt="The network panel with the key request highlighted."></figure>
+  </div>
+  <p class="caption">The dashboard, shown on scripted demo data while the backend was being built.</p>
+
+  <section id="problem">
+    <p class="eyebrow">Problem</p>
+    <h2>Browser agents pay full price on every run</h2>
+    <p>An agent that drives a browser reads the page, asks a model what to do, clicks, and repeats. One small task takes many model calls and a long wait. Do the same task tomorrow and it pays the whole cost again, because nothing it learned was kept.</p>
+    <figure class="panel video">
+      <span class="play"></span><span>Video: the agent's first run through the Events site</span>
+    </figure>
+  </section>
+
+  <div class="pair">
+    <div class="ptext">
+      <p class="eyebrow">Insight #1</p>
+      <h2>Every run starts from zero.</h2>
+      <p>The tenth RSVP costs as much as the first. The agent re-reads the same pages and makes the same calls.</p>
+    </div>
+    <div class="ptext">
+      <p class="eyebrow">Insight #2</p>
+      <h2>A moved button breaks the agent.</h2>
+      <p>Agents find their way by what's on screen. Change the layout and the run fails or wanders, even though the API underneath didn't change.</p>
+    </div>
+    <figure class="panel diagram runs" data-seq="280 28">
+      <svg viewBox="0 0 420 260" aria-hidden="true">
+        <g font-size="12" fill="#8a847f" font-family="-apple-system, system-ui, sans-serif">
+          <text x="20" y="69">Run 1</text><text x="20" y="129">Run 2</text><text x="20" y="189">Run 3</text>
+        </g>
+        <g fill="none" stroke="#bdb8b3" stroke-width="1.4">
+          <rect class="box" data-s="1" x="70" y="54" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="2" x="110" y="54" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="3" x="150" y="54" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="4" x="190" y="54" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="5" x="230" y="54" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="6" x="270" y="54" width="34" height="22" rx="4"/>
+          <rect class="end" data-s="7" x="310" y="54" width="34" height="22" rx="4" fill="#f38020" stroke="none"/>
+          <rect class="box" data-s="8" x="70" y="114" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="9" x="110" y="114" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="10" x="150" y="114" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="11" x="190" y="114" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="12" x="230" y="114" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="13" x="270" y="114" width="34" height="22" rx="4"/>
+          <rect class="end" data-s="14" x="310" y="114" width="34" height="22" rx="4" fill="#f38020" stroke="none"/>
+          <rect class="box" data-s="15" x="70" y="174" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="16" x="110" y="174" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="17" x="150" y="174" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="18" x="190" y="174" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="19" x="230" y="174" width="34" height="22" rx="4"/>
+          <rect class="box" data-s="20" x="270" y="174" width="34" height="22" rx="4"/>
+          <rect class="end" data-s="21" x="310" y="174" width="34" height="22" rx="4" fill="#f38020" stroke="none"/>
+        </g>
+      </svg>
+      <figcaption>Every step is <b>a model call</b>, every time.</figcaption>
+    </figure>
+    <figure class="panel diagram move">
+      <svg viewBox="0 0 420 260" aria-hidden="true">
+        <g fill="#fff" stroke="#bdb8b3" stroke-width="1.4">
+          <rect x="40" y="30" width="140" height="180" rx="8"/><rect x="240" y="30" width="140" height="180" rx="8"/>
+        </g>
+        <g fill="none" stroke="#d8d4cf" stroke-width="6" stroke-linecap="round">
+          <path d="M58 56H140M58 76H160M58 96H120"/><path d="M258 82H340M258 102H360M258 122H320"/>
+        </g>
+        <mask id="m-move" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="260"><path class="trail" d="M86 179C170 179 250 66 334 55" fill="none" stroke="#fff" stroke-width="6" pathLength="1"/></mask>
+        <path d="M86 179C170 179 250 66 334 55" fill="none" stroke="#f38020" stroke-width="1.6" stroke-dasharray="4 4" mask="url(#m-move)"/>
+        <rect class="btn-v2" x="306" y="44" width="56" height="22" rx="5" fill="#f38020"/>
+        <rect class="btn-v1" x="58" y="168" width="56" height="22" rx="5" fill="#f38020"/>
+        <g font-size="12" fill="#8a847f" font-family="-apple-system, system-ui, sans-serif"><text x="82" y="236">Layout v1</text><text x="282" y="236">Layout v2</text></g>
+      </svg>
+      <figcaption>Same API, <b>different page</b>.</figcaption>
+    </figure>
+  </div>
+
+  <section>
+    <p class="eyebrow">Where it started</p>
+    <h2>The page already knows the answer</h2>
+    <p>Every click an agent makes ends in a fetch call from the page's own JavaScript. The buttons, fields and layout are a costume over a small API, and the agent learns the costume again on every run.</p>
+    <figure class="panel diagram wide fill" data-seq="600 15">
+      <svg viewBox="0 0 900 300" aria-hidden="true">
+        <g font-family="-apple-system, system-ui, sans-serif">
+          <rect x="60" y="40" width="780" height="96" rx="10" fill="#fff" stroke="#e2dfdb"/>
+          <text x="84" y="70" font-size="13" fill="#8a847f">What the agent sees</text>
+          <g fill="none" stroke="#bdb8b3" stroke-width="1.4">
+            <rect x="84" y="86" width="150" height="30" rx="5"/><rect x="250" y="86" width="120" height="30" rx="5"/><rect x="386" y="86" width="176" height="30" rx="5"/>
+          </g>
+          <g font-size="12" fill="#8a847f"><text class="ph" data-s="1" x="96" y="106">Search events</text><text class="ph" data-s="2" x="262" y="106">Name</text><text class="ph" data-s="3" x="398" y="106">Email</text></g>
+          <g font-size="12" fill="#171717"><text class="val" data-s="1" x="96" y="106">ColorStack</text><text class="val" data-s="2" x="262" y="106">Amani</text><text class="val" data-s="3" x="398" y="106">amani@example.com</text></g>
+          <g class="press" data-s="4"><rect x="578" y="86" width="80" height="30" rx="5" fill="#f38020"/><text x="618" y="106" font-size="12" fill="#fff" text-anchor="middle">RSVP</text></g>
+          <mask id="m-drop" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="300"><path class="draw" data-s="5" d="M618 120V180" stroke="#fff" stroke-width="4" pathLength="1"/></mask>
+          <path d="M618 120V180" stroke="#f38020" stroke-width="1.6" stroke-dasharray="4 4" mask="url(#m-drop)"/>
+          <rect x="60" y="180" width="780" height="80" rx="10" fill="#fff" stroke="#e2dfdb"/>
+          <text x="84" y="210" font-size="13" fill="#8a847f">What the page sends</text>
+          <text data-type data-s="6" x="84" y="240" font-size="14" font-family="IBM Plex Mono, ui-monospace, monospace" fill="#171717">POST /api/rsvp  {"eventId": "cs-social", "name": "Amani", "email": "amani@example.com"}</text>
+        </g>
+      </svg>
+      <figcaption>Four steps on screen, <b>one request</b> underneath.</figcaption>
+    </figure>
+  </section>
+
+  <section id="others">
+    <p class="eyebrow">Other agents</p>
+    <h2>Where Shortcut sits</h2>
+    <p>Two kinds of tools come close. Browser agents do the task by driving the page, and they drive it again on every run. API reverse-engineering tools skip the browser later, but someone has to record the traffic first and keep the generated code working. Shortcut does both halves on its own.</p>
+    <div class="others">
+      <div><p class="ohead">Browser agents</p><ul class="ologos"><li><img src="./img/logos/openai.svg" alt=""><span>ChatGPT agent</span></li><li><img src="./img/logos/claude.svg" alt=""><span>Claude in Chrome</span></li><li><img src="./img/logos/perplexity.svg" alt=""><span>Comet</span></li><li><img src="./img/logos/browser-use.png" alt=""><span>Browser Use</span></li><li><img src="./img/logos/browserbase.svg" alt=""><span>Stagehand</span></li><li><img src="./img/logos/skyvern.png" alt=""><span>Skyvern</span></li></ul></div>
+      <div><p class="ohead">API reverse-engineering</p><ul class="ologos"><li><img src="./img/logos/integuru.svg" alt=""><span>Integuru</span></li><li><img src="./img/logos/notte.png" alt=""><span>Notte</span></li></ul></div>
+    </div>
+    <table class="compare">
+      <thead><tr><th></th><th>First run</th><th>Later runs</th><th>When the site changes</th></tr></thead>
+      <tbody>
+        <tr><th>Browser agents</th><td>A model plans each click in a real browser.</td><td>The same again, with the same model calls. Some cache the steps they learned, but a browser still runs.</td><td>It re-plans on the new page.</td></tr>
+        <tr><th>API reverse-engineering</th><td>You record a session or HAR file, then a model writes client code.</td><td>Your code calls the API directly.</td><td>Record again and regenerate the client.</td></tr>
+        <tr class="us"><th>Shortcut</th><td>The agent browses, records its own traffic, then compiles and verifies a tool.</td><td>One HTTP call, with no model for the action.</td><td>The call fails, it browses again and publishes a new version.</td></tr>
+      </tbody>
+    </table>
+    <p class="caption">From each project's public docs, December 2026.</p>
+  </section>
+
+  <section id="solution">
+    <p class="eyebrow">Solution</p>
+    <h2>Watch once, then call the API</h2>
+    <p>Shortcut treats the browser run as the slow path and watches it, like a JIT compiler for agents. It finds the one request that did the work and compiles it into a tool. The next time, it calls the tool. If the tool ever fails, it falls back to the browser and compiles again.</p>
+    <figure class="panel diagram wide tree" data-seq="550 17">
+      <svg viewBox="0 0 900 340" aria-hidden="true">
+        <g fill="none" stroke="#bdb8b3" stroke-width="1.4">
+          <path class="draw" data-s="1" pathLength="1" d="M96 170H150V70H210"/><path class="draw" data-s="1" pathLength="1" d="M96 170H150V130H210"/><path class="draw" data-s="1" pathLength="1" d="M96 170H150V210H210"/><path class="draw" data-s="1" pathLength="1" d="M96 170H150V270H210"/>
+          <path class="draw" data-s="3" pathLength="1" d="M290 70H330V170H380"/><path class="draw" data-s="3" pathLength="1" d="M290 130H330V170H380"/><path class="draw" data-s="3" pathLength="1" d="M290 210H330V170H380"/><path class="draw" data-s="3" pathLength="1" d="M290 270H330V170H380"/>
+          <g class="appear" data-s="2"><rect x="210" y="58" width="80" height="24" rx="4"/><rect x="210" y="118" width="80" height="24" rx="4"/><rect x="210" y="198" width="80" height="24" rx="4"/><rect x="210" y="258" width="80" height="24" rx="4"/></g>
+          <path class="draw" data-s="6" pathLength="1" d="M560 170H620V100H680"/><path class="draw" data-s="6" pathLength="1" d="M560 170H680"/><path class="draw" data-s="6" pathLength="1" d="M560 170H620V240H680"/>
+          <rect class="call" data-s="7" x="680" y="88" width="120" height="24" rx="4"/><rect class="call" data-s="8" x="680" y="158" width="120" height="24" rx="4"/><rect class="call" data-s="9" x="680" y="228" width="120" height="24" rx="4"/>
+        </g>
+        <circle cx="90" cy="170" r="8" fill="#f38020"/>
+        <rect class="ring" data-s="4" x="380" y="152" width="96" height="36" rx="5" fill="none" stroke="#f38020" stroke-width="1.6"/>
+        <rect class="appear" data-s="4" x="380" y="152" width="96" height="36" rx="5" fill="#f38020"/>
+        <path class="draw" data-s="5" pathLength="1" d="M476 170H500" stroke="#f38020" stroke-width="1.6"/>
+        <rect class="appear" data-s="5" x="500" y="152" width="60" height="36" rx="5" fill="none" stroke="#f38020" stroke-width="1.8"/>
+        <g font-size="13" fill="#635d58" font-family="-apple-system, system-ui, sans-serif">
+          <text x="60" y="205">Task</text><text x="212" y="310">Every request the page made</text>
+          <text x="381" y="215">Key request</text><text x="510" y="215">Tool</text><text x="682" y="290">Later calls, no browser</text>
+        </g>
+      </svg>
+      <figcaption>Many requests, <b>one does the work</b>.</figcaption>
+    </figure>
+  </section>
+
+  <section id="goals">
+    <p class="eyebrow">Goals</p>
+    <h2>What the second run had to look like</h2>
+    <p>Before writing code we agreed on three things the fast path had to do. Everything in the build traces back to one of them.</p>
+    <ol class="goals">
+      <li>Answer without a browser, and without a model call for the action itself.</li>
+      <li>Only use a tool after it has been proven to work, twice.</li>
+      <li>When the site changes, recover without a person stepping in.</li>
+    </ol>
+    <div class="pair tight">
+      <figure class="panel center"><img class="card" src="./img/events-detail.png" alt="The Events demo site: an event page with name and email fields and an RSVP button."></figure>
+      <figure class="panel center"><img class="card" src="./img/tracker-result.png" alt="The Tracker demo site: a package marked out for delivery with a timeline of scans."></figure>
+    </div>
+    <div class="callout">
+      <div class="stack-icons"><img src="./img/events-home.png" alt=""><img src="./img/tracker-home.png" alt=""></div>
+      <div>
+        <p class="strong">Two demo sites we own</p>
+        <p>Events lets you search and RSVP, and guards the RSVP with a CSRF token. Tracker looks up a package. Every page calls its API with fetch, so there is always something to compile, and we can break them on purpose.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="agent">
+    <p class="eyebrow">The agent</p>
+    <h2>A small, strict set of actions</h2>
+    <p>Each step, the model sees the task, the current URL, the last three actions, and a numbered list of the page's buttons and fields. It answers with exactly one JSON action. The run stops on done, after 15 steps, or after 90 seconds, and every step saves a screenshot to R2.</p>
+    <div class="pair tight">
+      <figure class="panel diagram flush loop" data-smil>
+        <svg viewBox="0 0 420 300" aria-hidden="true">
+          <circle class="mdot" r="4" fill="#f38020"><animateMotion dur="6s" repeatCount="indefinite" path="M110 62H310V232H110Z"/></circle>
+          <g font-family="-apple-system, system-ui, sans-serif" font-size="13">
+            <g fill="#fff" stroke="#bdb8b3" stroke-width="1.4">
+              <rect x="40" y="40" width="140" height="44" rx="6"/><rect x="240" y="40" width="140" height="44" rx="6"/>
+              <rect x="40" y="210" width="140" height="44" rx="6"/>
+            </g>
+            <rect x="240" y="210" width="140" height="44" rx="6" fill="#f38020"/>
+            <g fill="#635d58"><text x="62" y="67">Page snapshot</text><text x="266" y="67">Workers AI</text><text x="72" y="237">Browser</text></g>
+            <text x="262" y="237" fill="#fff">One JSON action</text>
+            <g fill="none" stroke="#8a847f" stroke-width="1.4"><path d="M180 62H236"/><path d="M310 84V206"/><path d="M240 232H184"/><path d="M110 210V88"/></g>
+            <g fill="#8a847f" font-size="11.5"><text x="318" y="150">pick</text><text x="196" y="226">act</text><text x="118" y="150">wait for idle</text></g>
+          </g>
+        </svg>
+        <figcaption>One loop per step, <b>up to 15 steps</b>.</figcaption>
+      </figure>
+      <figure class="panel center"><img class="card" src="./img/steps.jpg" alt="The step list from a run: open the site, type ColorStack, click the event, type name and email, click RSVP, done."></figure>
+    </div>
+    <div class="actions">
+      <div><code>goto</code><span>Open a URL</span></div>
+      <div><code>click</code><span>Click element 3</span></div>
+      <div><code>type</code><span>Clear a field and type</span></div>
+      <div><code>look</code><span>Ask for a screenshot</span></div>
+      <div><code>done</code><span>Finish with the answer</span></div>
+    </div>
+    <p class="caption">Elements are tagged with a data attribute before each snapshot, so a number always maps to a real element.</p>
+  </section>
+
+  <section>
+    <h2>Finding the request that did the work</h2>
+    <p>While the agent works, every fetch the page makes streams into the network panel. Images, scripts, analytics and other domains are dropped. The rest are scored, and earlier requests whose values feed the winner, like a CSRF token, become prereqs.</p>
+    <div class="pair tight">
+      <figure class="panel center"><img class="card" src="./img/network.jpg" alt="The network panel. Dropped requests are faded; the POST to /api/rsvp is highlighted as the key request, and GET /api/csrf is marked as its prereq."></figure>
+      <figure class="panel center" data-seq="450 14">
+        <div class="score">
+          <div class="srow"><span class="mono">GET /api/events?q=</span><span class="chips"><i>+1 api</i></span><b>1</b></div>
+          <div class="srow"><span class="mono">GET /api/csrf</span><span class="chips"><i>prereq</i></span><b>1</b></div>
+          <div class="srow key"><span class="mono">POST /api/rsvp</span><span class="chips"><i data-s="1">+5 answer</i><i data-s="2">+3 action</i><i data-s="3">+3 task value</i><i data-s="4">+1 api</i><i data-s="5">+1 last</i></span><b data-count="5 8 11 12 13">13</b></div>
+          <div class="srow faded"><span class="mono">GET /favicon.ico</span><span class="chips"><i>dropped</i></span><b>&nbsp;</b></div>
+        </div>
+      </figure>
+    </div>
+    <p class="caption">The response that holds the answer, sent after the last field was typed, wins.</p>
+  </section>
+
+  <section id="compile">
+    <p class="eyebrow">Compiling</p>
+    <h2>Two runs, one diff</h2>
+    <p>We didn't want the model guessing which fields are parameters. So the agent does the task a second time with different inputs. Fields that changed between the two key requests are parameters, fields that stayed the same are constants, and fields filled from a prereq are derived. The model only names them.</p>
+    <figure class="panel center tall"><img class="card" src="./img/compile.jpg" alt="The compile card: a table of fields from run 1 and run 2, with eventId, name and email marked as parameters and the CSRF token marked as coming from a prereq."></figure>
+    <p class="caption">If there's no time for a second run, fields whose values appear in the task become parameters, and the tool is flagged as single-run.</p>
+  </section>
+
+  <section>
+    <h2>Anatomy of a compiled tool</h2>
+    <p>The result is small enough to read. Each part answers one question the fast path has to answer without a browser.</p>
+    <figure class="panel anatomy">
+      <div class="tool">
+        <div class="tool-head"><span class="mono">events_rsvp</span><span class="mono dim">inferred from two runs</span></div>
+        <ol class="parts">
+          <li>
+            <div class="what"><p class="t"><span class="n">1</span>Prereqs</p><p class="why">Run first on every call. Their values fill the templates.</p></div>
+            <pre class="src">GET /api/csrf
+extract csrf from $.token</pre>
+          </li>
+          <li>
+            <div class="what"><p class="t"><span class="n">2</span>Request template</p><p class="why">Constants and placeholders, never captured secrets.</p></div>
+            <pre class="src">POST /api/rsvp
+x-csrf-token: <i>{{csrf}}</i>
+{ "eventId": <i>{{eventId}}</i>, "name": <i>{{name}}</i>, "email": <i>{{email}}</i> }</pre>
+          </li>
+          <li>
+            <div class="what"><p class="t"><span class="n">3</span>Input schema</p><p class="why">What the router fills from the task.</p></div>
+            <pre class="src">required: eventId, name, email</pre>
+          </li>
+          <li>
+            <div class="what"><p class="t"><span class="n">4</span>Output path</p><p class="why">Where the answer is in the response.</p></div>
+            <pre class="src">$.confirmationCode</pre>
+          </li>
+        </ol>
+      </div>
+    </figure>
+  </section>
+
+  <section id="verify">
+    <p class="eyebrow">Verifying</p>
+    <h2>Proving a tool before trusting it</h2>
+    <p>A tool is replayed with the original inputs, then called once with new ones, like a different event from the sample data. Both calls must return 2xx and a value at the output path within five seconds. A tool that fails stays in the library, greyed out with the failing response, so we can see why.</p>
+  </section>
+  <div class="pair">
+    <div class="ptext">
+      <p class="eyebrow">Passed</p>
+      <h2>Both checks green, saved to D1.</h2>
+      <p>Verification makes a real RSVP on our own site. That's fine because we own it.</p>
+    </div>
+    <div class="ptext">
+      <p class="eyebrow">Failed</p>
+      <h2>Kept, but never used.</h2>
+      <p>Here the response was a list, so the output path didn't resolve. The error says how to fix it.</p>
+    </div>
+    <figure class="panel center"><img class="card" src="./img/tool-card.jpg" alt="A verified tool card for events_rsvp with a form to call it directly."></figure>
+    <figure class="panel center"><img class="card" src="./img/failed.jpg" alt="A compile card where both checks failed because the output path was missing."></figure>
+  </div>
+
+  <section id="route">
+    <p class="eyebrow">Routing</p>
+    <h2>Deciding when to take the shortcut</h2>
+    <p>Every new task goes through the router first. Its embedding is matched against verified tools in Vectorize, and a small model fills in the arguments, which are checked against the schema. How sure the match is decides what happens next.</p>
+    <figure class="panel diagram wide route" data-seq="2400 3">
+      <svg viewBox="0 0 900 200" aria-hidden="true">
+        <g font-family="-apple-system, system-ui, sans-serif">
+          <rect class="zone" x="60" y="70" width="455" height="34" rx="6" fill="#fff" stroke="#bdb8b3" stroke-width="1.4"/>
+          <rect class="zone" x="515" y="70" width="135" height="34" fill="#fbe3cc"/>
+          <g class="zone"><rect x="650" y="70" width="190" height="34" rx="6" fill="#f38020"/><rect x="650" y="70" width="10" height="34" fill="#f38020"/></g>
+          <g font-size="13" fill="#635d58"><text x="220" y="92">Slow path, then compile</text><text x="550" y="92">Ask first</text></g>
+          <text x="708" y="92" font-size="13" fill="#fff">Fast path</text>
+          <g font-size="12" fill="#8a847f" font-family="IBM Plex Mono, ui-monospace, monospace"><text x="54" y="132">0</text><text x="500" y="132">0.65</text><text x="636" y="132">0.80</text><text x="826" y="132">1.0</text></g>
+          <text x="60" y="52" font-size="13" fill="#8a847f">Similarity between the task and the best tool</text>
+          <g class="marker"><path d="M0 62V112" stroke="#171717" stroke-width="1.6"/><circle cy="62" r="3.5" fill="#171717"/><text y="156" font-size="12" fill="#171717" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace">0.12</text></g>
+        </g>
+      </svg>
+      <figcaption>Unsure matches <b>ask before acting</b>.</figcaption>
+    </figure>
+    <figure class="panel center short"><img class="card" src="./img/confirm.jpg" alt="The dashboard asking: This looks like events_rsvp. Use the compiled tool? with buttons to use it or run in the browser."></figure>
+  </section>
+
+  <section id="race">
+    <p class="eyebrow">Fast path</p>
+    <h2>The same task, side by side</h2>
+    <p>On the fast path, the Worker runs the prereqs, fills the templates, makes one fetch and reads the answer. The race view runs both paths at once, each with a live timer and a model-call counter, so you can watch the difference happen.</p>
+    <figure class="panel video">
+      <span class="play"></span><span>Video: the race view, browser agent against compiled tool</span>
+    </figure>
+    <div class="callout">
+      <img src="./img/fast.jpg" alt="">
+      <div>
+        <p class="strong">Measured on the live demo</p>
+        <p>[slow ms] and [slow calls] model calls in the browser. [fast ms] with the compiled tool, and 0 model calls for the action itself.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="heal">
+    <p class="eyebrow">Self-healing</p>
+    <h2>When the site changes, the tool fixes itself</h2>
+    <p>We gave the Events site a switch that moves RSVPs to a new endpoint. Flip it, and the compiled call fails. Shortcut falls back to the browser, recompiles, verifies, and saves version 2 next to version 1 with a diff of what changed.</p>
+    <figure class="panel diagram wide heal" data-seq="600 13">
+      <svg viewBox="0 0 900 170" aria-hidden="true">
+        <g font-family="-apple-system, system-ui, sans-serif" font-size="13">
+          <g fill="none" stroke="#bdb8b3" stroke-width="1.4"><path class="draw" data-s="2" pathLength="1" d="M190 70H240"/><path class="draw" data-s="4" pathLength="1" d="M410 70H460"/><path class="draw" data-s="6" pathLength="1" d="M630 70H680"/></g>
+          <g class="step" data-s="1"><rect x="40" y="48" width="150" height="44" rx="6" fill="none" stroke="#f38020" stroke-width="1.8"/><text x="62" y="75" fill="#171717">events_rsvp v1</text></g>
+          <g class="step" data-s="3"><rect x="240" y="48" width="170" height="44" rx="6" fill="#fbecea" stroke="#e7b6b0"/><text x="262" y="75" fill="#b4232a">404 on /api/rsvp</text></g>
+          <g class="step" data-s="5"><rect x="460" y="48" width="170" height="44" rx="6" fill="#fff" stroke="#bdb8b3" stroke-width="1.4"/><text x="482" y="75" fill="#635d58">Browser run again</text></g>
+          <g class="step" data-s="7"><rect x="680" y="48" width="180" height="44" rx="6" fill="#f38020"/><text x="702" y="75" fill="#fff">events_rsvp v2</text></g>
+          <g fill="#8a847f" font-size="12"><text x="40" y="122">Fast path</text><text x="240" y="122">fast_failed</text><text x="460" y="122">Single run, old names as hints</text><text x="680" y="122">Verified, old version kept</text></g>
+        </g>
+      </svg>
+      <figcaption>Break the site, <b>watch it recover</b>.</figcaption>
+    </figure>
+    <div class="pair tight">
+      <figure class="panel center"><img class="card" src="./img/heal.jpg" alt="The compile card after a failure: a 404 from the old endpoint, a diff against the old tool, and the URL changing from /api/rsvp to /api/v2/rsvp."></figure>
+      <figure class="panel video small"><span class="play"></span><span>Video: flipping the switch live</span></figure>
+    </div>
+  </section>
+
+  <section id="dashboard">
+    <p class="eyebrow">Dashboard</p>
+    <h2>Building the UI before the backend existed</h2>
+    <p>Three of us built at the same time, so the dashboard couldn't wait for the agent. We wrote the event contract first, then a scripted stream of every event type: steps, requests, the diff, the compiled tool, checks, a failure and a heal. The dashboard was finished against that stream, and switching to the real WebSocket is one line.</p>
+    <figure class="panel diagram wide" data-smil>
+      <svg viewBox="0 0 900 230" aria-hidden="true">
+        <g font-family="-apple-system, system-ui, sans-serif" font-size="13">
+          <g fill="#fff" stroke="#bdb8b3" stroke-width="1.4"><rect x="40" y="40" width="190" height="44" rx="6"/><rect x="40" y="140" width="190" height="44" rx="6"/></g>
+          <rect x="350" y="90" width="170" height="44" rx="6" fill="#f38020"/>
+          <g fill="none" stroke="#bdb8b3" stroke-width="1.4"><path d="M230 62H290V112H346M230 162H290V112"/><path d="M520 112H580M580 112V42H640M580 112V92H640M580 112V142H640M580 112V192H640"/></g>
+          <circle class="mdot" r="3.5" fill="#f38020"><animateMotion dur="4s" repeatCount="indefinite" path="M230 62H290V112H350" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.05;0.35;1"/><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.04;0.06;0.33;0.36;1"/></circle>
+          <circle class="mdot" r="3.5" fill="#f38020"><animateMotion dur="4s" repeatCount="indefinite" path="M230 162H290V112H350" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.05;0.35;1"/><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.04;0.06;0.33;0.36;1"/></circle>
+          <circle class="mdot" r="3.5" fill="#f38020"><animateMotion dur="4s" repeatCount="indefinite" path="M520 112H580V43H640" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.42;0.75;1"/><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.41;0.43;0.73;0.76;1"/></circle>
+          <circle class="mdot" r="3.5" fill="#f38020"><animateMotion dur="4s" repeatCount="indefinite" path="M520 112H580V93H640" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.42;0.75;1"/><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.41;0.43;0.73;0.76;1"/></circle>
+          <circle class="mdot" r="3.5" fill="#f38020"><animateMotion dur="4s" repeatCount="indefinite" path="M520 112H580V143H640" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.42;0.75;1"/><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.41;0.43;0.73;0.76;1"/></circle>
+          <circle class="mdot" r="3.5" fill="#f38020"><animateMotion dur="4s" repeatCount="indefinite" path="M520 112H580V193H640" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.42;0.75;1"/><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.41;0.43;0.73;0.76;1"/></circle>
+          <g fill="#fff" stroke="#bdb8b3" stroke-width="1.4"><rect x="640" y="30" width="200" height="26" rx="5"/><rect x="640" y="80" width="200" height="26" rx="5"/><rect x="640" y="130" width="200" height="26" rx="5"/><rect x="640" y="180" width="200" height="26" rx="5"/></g>
+          <g fill="#635d58"><text x="62" y="67">Scripted mock stream</text><text x="62" y="167">Run Durable Object</text></g>
+          <text x="384" y="117" fill="#fff">One reducer</text>
+          <g fill="#635d58" font-size="12"><text x="654" y="48">Run view</text><text x="654" y="98">Network panel</text><text x="654" y="148">Compile card</text><text x="654" y="198">Race and tools</text></g>
+        </g>
+      </svg>
+      <figcaption>Two sources, <b>one contract</b>.</figcaption>
+    </figure>
+    <div class="pair">
+      <div class="ptext">
+        <h2>Color only where it means something.</h2>
+        <p>Orange marks the key request and the fast path, and nothing else. Dropped requests fade instead of disappearing, so you can see what was ignored.</p>
+      </div>
+      <div class="ptext">
+        <h2>Every state has a screen.</h2>
+        <p>No tools yet, a run that timed out, a tool that failed verification, a match that needs a yes. Each one tells you what to do next.</p>
+      </div>
+      <figure class="panel center"><img class="card" src="./img/network.jpg" alt="The network panel with faded dropped requests and an orange key request."></figure>
+      <figure class="panel center"><img class="card" src="./img/tools-view.jpg" alt="The tool library: verified tools with call forms, and an unverified tool greyed out."></figure>
+    </div>
+  </section>
+
+  <section id="stack">
+    <p class="eyebrow cf-line"><svg class="cf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f38020" d="M16.5088 16.8447c.1475-.5068.0908-.9707-.1553-1.3154-.2246-.3164-.6045-.499-1.0615-.5205l-8.6592-.1123a.1559.1559 0 0 1-.1333-.0713c-.0283-.042-.0351-.0986-.021-.1553.0278-.084.1123-.1484.2036-.1562l8.7359-.1123c1.0351-.0489 2.1601-.8868 2.5537-1.9136l.499-1.3013c.0215-.0561.0293-.1128.0147-.168-.5625-2.5463-2.835-4.4453-5.5499-4.4453-2.5039 0-4.6284 1.6177-5.3876 3.8614-.4927-.3658-1.1187-.5625-1.794-.499-1.2026.119-2.1665 1.083-2.2861 2.2856-.0283.31-.0069.6128.0635.894C1.5683 13.171 0 14.7754 0 16.752c0 .1748.0142.3515.0352.5273.0141.083.0844.1475.1689.1475h15.9814c.0909 0 .1758-.0645.2032-.1553l.12-.4268zm2.7568-5.5634c-.0771 0-.1611 0-.2383.0112-.0566 0-.1054.0415-.127.0976l-.3378 1.1744c-.1475.5068-.0918.9707.1543 1.3164.2256.3164.6055.498 1.0625.5195l1.8437.1133c.0557 0 .1055.0263.1329.0703.0283.043.0351.1074.0214.1562-.0283.084-.1132.1485-.204.1553l-1.921.1123c-1.041.0488-2.1582.8867-2.5527 1.914l-.1406.3585c-.0283.0713.0215.1416.0986.1416h6.5977c.0771 0 .1474-.0489.169-.126.1122-.4082.1757-.837.1757-1.2803 0-2.6025-2.125-4.727-4.7344-4.727"/></svg>Built on Cloudflare</p>
+    <h2>Every box is a Cloudflare product</h2>
+    <p>One Worker hosts the API and the dashboard. Each run gets a Durable Object that drives Browser Rendering, asks Workers AI for each step, streams events over a WebSocket, writes screenshots to R2 and saves tools to D1. Vectorize matches new tasks to tools.</p>
+    <figure class="panel arch"><img src="./architecture.svg" alt="Architecture diagram: Dashboard, App Worker, Run Durable Object, Workers AI, R2, Browser Rendering, demo sites, Vectorize and D1, with the fast path going straight from the App Worker to the demo sites."></figure>
+    <p class="caption">The fast path skips everything but one fetch.</p>
+    <dl class="stacklist">
+      <div><dt><a class="doc" href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener">Workers</a></dt><dd>The app API, the dashboard, the fast-path executor, and both demo sites.</dd></div>
+      <div><dt><a class="doc" href="https://developers.cloudflare.com/browser-rendering/" target="_blank" rel="noopener">Browser Rendering</a></dt><dd>The real browser the agent drives, with request capture.</dd></div>
+      <div><dt><a class="doc" href="https://developers.cloudflare.com/workers-ai/" target="_blank" rel="noopener">Workers AI</a></dt><dd>Llama 3.3 70B for agent steps and compiling, Llama 3.1 8B for routing, bge-base for embeddings.</dd></div>
+      <div><dt><a class="doc" href="https://developers.cloudflare.com/durable-objects/" target="_blank" rel="noopener">Durable Objects</a></dt><dd>One per run. Holds the live trace and the WebSocket connections.</dd></div>
+      <div><dt><a class="doc" href="https://developers.cloudflare.com/d1/" target="_blank" rel="noopener">D1</a></dt><dd>Tools, their versions and verification state, and run summaries.</dd></div>
+      <div><dt><a class="doc" href="https://developers.cloudflare.com/r2/" target="_blank" rel="noopener">R2</a></dt><dd>A screenshot of every step and the full trace of every run.</dd></div>
+      <div><dt><a class="doc" href="https://developers.cloudflare.com/vectorize/" target="_blank" rel="noopener">Vectorize</a></dt><dd>One vector per verified tool version, for matching tasks.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <p class="eyebrow">Scope</p>
+    <h2>Our own sites and public data</h2>
+    <p>Shortcut is for teams turning their own internal web tools, or sites with public data, into APIs their agents can call. It doesn't log into accounts, store credentials or cookies, or get past bot protection. Tokens in a trace are redacted before it's saved, and each tool is rate limited so it can't hammer a site.</p>
+  </section>
+
+  <div class="pair">
+    <div class="ptext">
+      <p class="eyebrow">Next</p>
+      <h2>Serve every tool over MCP.</h2>
+      <p>Verified tools already have an input schema and a description, which is most of what an MCP tool needs. Any agent could call them.</p>
+    </div>
+    <div class="ptext">
+      <p class="eyebrow">Next</p>
+      <h2>Compile flows, not just calls.</h2>
+      <p>Some tasks need several requests in order. The same diff works on a sequence, with each step's output feeding the next.</p>
+    </div>
+  </div>
+
+  <section id="reflection">
+    <h2>Key decisions</h2>
+    <ul class="dashes">
+      <li>Diff two runs instead of asking a model to guess the parameters. The model only names what the diff already found.</li>
+      <li>Verify before trusting. A tool that hasn't passed both checks is shown, but never called on the fast path.</li>
+      <li>Write the event contract first. The UI, the agent and the backend were built in parallel and met at one file.</li>
+      <li>Own the demo sites. A CSRF token and a layout switch gave the compiler real problems, on pages we were allowed to break.</li>
+    </ul>
+  </section>
+
+  <div class="end">
+    <p>This is a snapshot of a one-day build.</p>
+    <p class="dim">Reach out to any of us on LinkedIn for the full story.</p>
+    <div class="btns centered">
+    <a class="btn dark" href="https://REPLACE-SUBMISSION-LINK">View our submission</a>
+    <a class="btn" href="https://shortcut-app.shortcut-tech-league.workers.dev">Open the app</a>
+    <a class="btn" href="https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-">Source</a>
+  </div>
+  </div>
+</main>
+
+<script>
+const links = [...document.querySelectorAll(".toc nav a")];
+const targets = links.map((a) => document.querySelector(a.getAttribute("href")));
+const mark = () => {
+  let current = 0;
+  targets.forEach((t, i) => { if (t.getBoundingClientRect().top < innerHeight * 0.4) current = i; });
+  links.forEach((a, i) => a.classList.toggle("on", i === current));
+};
+addEventListener("scroll", mark, { passive: true });
+mark();
+</script>
+<script src="./writeup.js"></script>
+</body>
+</html>

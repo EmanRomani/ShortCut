@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1280px; height: 800px; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  input, button { font: inherit; }
+
+  /* Quad: the campus events site. Warm paper, ink, one green for actions. */
+  .ev { --paper: #f5f1e9; --ink: #1e1b17; --soft: #6f685d; --rule: #e2dbcd; --go: #1f5f4a; background: var(--paper); color: var(--ink); font: 16px/1.5 "Avenir Next", "Helvetica Neue", sans-serif; height: 800px; }
+  .ev header { display: flex; align-items: center; gap: 36px; padding: 22px 56px; border-bottom: 1px solid var(--rule); }
+  .ev .brand { font: 600 26px/1 Georgia, serif; letter-spacing: -0.01em; margin-right: auto; }
+  .ev .brand i { color: var(--go); font-style: normal; }
+  .ev header span { color: var(--soft); font-size: 15px; }
+  .ev header span.on { color: var(--ink); font-weight: 600; }
+  .ev .who { width: 34px; height: 34px; border-radius: 50%; background: #d8cdb8; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .ev main { padding: 40px 56px 0; }
+  .ev h1 { font: 400 46px/1.05 Georgia, serif; letter-spacing: -0.015em; margin: 0 0 6px; }
+  .ev .lede { color: var(--soft); margin: 0 0 24px; font-size: 17px; }
+  .ev .search { display: flex; align-items: center; gap: 12px; width: 520px; padding: 12px 16px; background: #fff; border: 1px solid #d6cebe; border-radius: 10px; color: #a39b8d; margin-bottom: 30px; }
+  .ev .search.focus { border-color: var(--go); box-shadow: 0 0 0 3px rgba(31,95,74,0.18); color: var(--ink); }
+  .ev .search svg { width: 18px; height: 18px; flex: none; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }
+  .cover { position: relative; height: 132px; }
+  .date { position: absolute; left: 14px; top: 14px; width: 54px; padding: 6px 0 7px; background: #fff; border-radius: 8px; text-align: center; line-height: 1.05; }
+  .date small { display: block; font-size: 12px; color: var(--soft); }
+  .date b { font-size: 24px; }
+  .card .body { padding: 14px 18px 16px; }
+  .card h3 { margin: 0 0 2px; font-size: 19px; font-weight: 600; }
+  .card p { margin: 0; color: var(--soft); font-size: 14px; display: flex; justify-content: space-between; }
+  .card.big { display: grid; grid-template-columns: 420px 1fr; width: 860px; }
+  .card.big .cover { height: 230px; }
+  .card.big .body { padding: 28px 30px; }
+  .card.big h3 { font-size: 26px; }
+  .count { color: var(--soft); font-size: 15px; margin: -14px 0 14px; }
+
+  .detail { display: grid; grid-template-columns: 1fr 430px; gap: 40px; padding: 36px 56px 0; }
+  .detail .cover { height: 300px; border-radius: 16px; }
+  .detail .cover .date { left: 22px; top: 22px; width: 70px; padding: 9px 0; }
+  .detail .cover .date b { font-size: 32px; }
+  .detail h1 { margin-top: 26px; }
+  .facts { display: flex; gap: 28px; color: var(--soft); font-size: 15px; margin: 10px 0 14px; }
+  .facts b { color: var(--ink); font-weight: 600; }
+  .about { max-width: 560px; color: #3d3831; }
+  .panel { background: #fff; border: 1px solid var(--rule); border-radius: 16px; padding: 28px 30px; align-self: start; }
+  .panel h2 { margin: 0 0 4px; font: 400 26px/1.2 Georgia, serif; }
+  .panel .hint { color: var(--soft); font-size: 14px; margin: 0 0 6px; }
+  .panel label { display: block; margin: 18px 0 6px; font-size: 14px; font-weight: 600; }
+  .field { height: 48px; padding: 12px 14px; border: 1px solid #d6cebe; border-radius: 10px; background: #fbf9f5; }
+  .field.focus { border-color: var(--go); background: #fff; box-shadow: 0 0 0 3px rgba(31,95,74,0.18); }
+  .field .caret { display: inline-block; width: 2px; height: 20px; background: var(--go); vertical-align: -4px; margin-left: 1px; }
+  .rsvp { width: 100%; margin-top: 24px; padding: 14px; border: 0; border-radius: 10px; background: var(--go); color: #fff; font-weight: 600; font-size: 16px; }
+  .seats { margin-top: 14px; font-size: 13px; color: var(--soft); text-align: center; }
+  .ticket { text-align: center; padding: 6px 0 2px; }
+  .ticket .tick { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: var(--go); display: grid; place-items: center; }
+  .ticket .code { margin: 20px 0 6px; padding: 18px; border: 1.5px dashed #cfc5b2; border-radius: 12px; background: var(--paper); }
+  .ticket .code small { display: block; color: var(--soft); font-size: 13px; }
+  .ticket .code b { font: 600 36px/1.2 Menlo, monospace; letter-spacing: 0.04em; }
+  .ticket p { color: var(--soft); font-size: 14px; margin: 12px 0 0; }
+
+  /* Covers: one colour and one pattern per event, so the list reads at a glance. */
+  .c1 { background-color: #e4572e; background-image: radial-gradient(circle at 78% 70%, #f2a541 0 46px, transparent 47px), radial-gradient(circle at 92% 20%, #f6d6a8 0 22px, transparent 23px); }
+  .detail .c1 { background-image: radial-gradient(circle at 74% 66%, #f2a541 0 92px, transparent 93px), radial-gradient(circle at 90% 18%, #f6d6a8 0 40px, transparent 41px); }
+  .c2 { background-color: #243b6b; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.14) 0 2px, transparent 2px 14px); }
+  .c3 { background-color: #f2c14e; background-image: radial-gradient(#1e1b17 1.6px, transparent 1.8px); background-size: 16px 16px; }
+  .c4 { background-color: #f38020; background-image: linear-gradient(160deg, transparent 55%, rgba(0,0,0,0.12) 55%), linear-gradient(200deg, transparent 62%, rgba(255,255,255,0.18) 62%); }
+  .c5 { background-color: #2f7d63; background-image: repeating-radial-gradient(circle at 85% 110%, transparent 0 18px, rgba(255,255,255,0.16) 18px 20px); }
+  .c6 { background-color: #b9a6d8; background-image: linear-gradient(90deg, rgba(30,27,23,0.1) 50%, transparent 50%); background-size: 28px 100%; }
+
+  /* Parcel: the package tracker. Cool white, navy, one teal for progress. */
+  .tr { --navy: #10203f; --soft: #64708a; --rule: #e3e8f0; --teal: #0f9d84; background: #f3f6fa; color: var(--navy); font: 16px/1.5 "Helvetica Neue", Arial, sans-serif; height: 800px; }
+  .tr header { display: flex; align-items: center; gap: 34px; padding: 22px 56px; background: var(--navy); color: #fff; }
+  .tr .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; letter-spacing: -0.01em; margin-right: auto; }
+  .tr .brand i { width: 26px; height: 26px; border-radius: 7px; background: var(--teal); display: block; position: relative; }
+  .tr .brand i::after { content: ""; position: absolute; left: 6px; right: 6px; top: 11px; height: 4px; background: var(--navy); border-radius: 2px; }
+  .tr header span { color: #aab6cc; font-size: 15px; }
+  .tr .hero { text-align: center; padding: 80px 0 0; }
+  .tr .hero.top { padding-top: 40px; }
+  .tr h1 { font-size: 48px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 10px; font-weight: 700; }
+  .tr .lede { color: var(--soft); font-size: 18px; margin: 0 0 32px; }
+  .trackbar { display: flex; width: 680px; margin: 0 auto; background: #fff; border: 1px solid #cfd7e4; border-radius: 14px; padding: 8px; box-shadow: 0 10px 30px rgba(16,32,63,0.08); }
+  .trackbar.focus { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(15,157,132,0.18), 0 10px 30px rgba(16,32,63,0.08); }
+  .trackbar .val { flex: 1; text-align: left; padding: 12px 14px; font: 500 19px/1.3 Menlo, monospace; color: var(--navy); }
+  .trackbar .val.ph { font: 18px/1.4 "Helvetica Neue", Arial, sans-serif; color: #98a3b8; }
+  .trackbar .val .caret { display: inline-block; width: 2px; height: 22px; background: var(--teal); vertical-align: -4px; }
+  .trackbar button { border: 0; border-radius: 9px; background: var(--navy); color: #fff; font-weight: 600; padding: 0 30px; }
+  .carriers { margin-top: 28px; color: #98a3b8; font-size: 14px; }
+  .result { width: 1000px; margin: 30px auto 0; background: #fff; border: 1px solid var(--rule); border-radius: 18px; padding: 30px 36px; display: grid; grid-template-columns: 1fr 340px; gap: 36px; text-align: left; }
+  .status small { color: var(--soft); font-size: 14px; }
+  .status h2 { margin: 2px 0 2px; font-size: 32px; letter-spacing: -0.015em; }
+  .status .eta { color: var(--teal); font-weight: 600; margin: 0 0 26px; }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); position: relative; margin-bottom: 8px; }
+  .steps::before { content: ""; position: absolute; left: 10%; right: 10%; top: 9px; height: 4px; background: var(--rule); border-radius: 2px; }
+  .steps::after { content: ""; position: absolute; left: 10%; width: 60%; top: 9px; height: 4px; background: var(--teal); border-radius: 2px; }
+  .steps div { position: relative; z-index: 1; text-align: center; font-size: 13px; color: var(--soft); }
+  .steps div::before { content: ""; display: block; width: 22px; height: 22px; margin: 0 auto 8px; border-radius: 50%; background: #fff; border: 4px solid var(--rule); }
+  .steps .done::before { background: var(--teal); border-color: var(--teal); }
+  .steps .now { color: var(--navy); font-weight: 600; }
+  .steps .now::before { background: #fff; border-color: var(--teal); box-shadow: 0 0 0 5px rgba(15,157,132,0.18); }
+  .history { border-left: 1px solid var(--rule); padding-left: 30px; }
+  .history h3 { margin: 0 0 12px; font-size: 15px; }
+  .history div { position: relative; padding: 0 0 14px 18px; font-size: 14px; }
+  .history div::before { content: ""; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #c6cfdd; }
+  .history div:first-of-type::before { background: var(--teal); }
+  .history b { display: block; font-weight: 600; }
+  .history span { color: var(--soft); }
+  .recent { width: 680px; margin: 64px auto 0; text-align: left; }
+  .recent h3 { margin: 0 0 12px; font-size: 15px; }
+  .recent .rows { background: #fff; border: 1px solid var(--rule); border-radius: 14px; }
+  .recent .rows div { display: grid; grid-template-columns: 14px 170px 1fr auto; align-items: center; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--rule); font-size: 15px; }
+  .recent .rows div:first-child { border-top: 0; }
+  .recent i { width: 10px; height: 10px; border-radius: 50%; background: #c6cfdd; }
+  .recent i.ok { background: var(--teal); }
+  .recent span { color: var(--soft); }
+  .recent code { font: 13px Menlo, monospace; color: var(--soft); }
+  .route { width: 1000px; height: 190px; margin: 18px auto 0; border-radius: 18px; overflow: hidden; background: #e8eef5; background-image: linear-gradient(#dbe3ee 1px, transparent 1px), linear-gradient(90deg, #dbe3ee 1px, transparent 1px); background-size: 40px 40px; }
+  .route svg { display: block; width: 100%; height: 100%; }
+  .pkg { display: flex; gap: 28px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--soft); }
+  .pkg b { display: block; color: var(--navy); font: 500 15px Menlo, monospace; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const state = new URLSearchParams(location.search).get("s");
+const events = [
+  ["c1", "Dec", 6, "ColorStack Social", "Student Center", 18],
+  ["c2", "Dec", 9, "GSU AI Night", "Aderhold 210", 42],
+  ["c3", "Dec", 11, "Hackathon Mixer", "Tech Square", 25],
+  ["c4", "Dec", 12, "Cloudflare Workshop", "Online", 60],
+  ["c5", "Jan", 22, "Spring Career Fair", "Ballroom", 41],
+  ["c6", "Jan", 24, "Winter Study Jam", "Library, floor 3", 30],
+];
+const glass = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4" stroke-linecap="round"/></svg>`;
+const evHeader = (on) => `<header><div class="brand">Quad<i>.</i></div><span class="${on === "browse" ? "on" : ""}">Browse</span><span>Clubs</span><span>My RSVPs</span><div class="who">A</div></header>`;
+const card = ([c, m, d, name, place, left], big) => `<div class="card${big ? " big" : ""}"><div class="cover ${c}"><div class="date"><small>${m}</small><b>${d}</b></div></div>
+  <div class="body"><h3>${name}</h3><p><span>${place}</span><span>${left} spots left</span></p>${big ? `<p style="margin-top:14px;display:block;color:#3d3831">Meet the ColorStack chapter, eat, and hear about winter internships.</p>` : ""}</div></div>`;
+const home = (q) => `<div class="ev">${evHeader("browse")}<main>
+  <h1>This week on campus</h1><p class="lede">Socials, workshops and fairs from 140 student groups</p>
+  <div class="search${q ? " focus" : ""}">${glass}${q || "Search events"}</div>
+  ${q ? `<p class="count">1 event matches “${q}”</p>${card(events[0], true)}` : `<div class="cards">${events.map((e) => card(e)).join("")}</div>`}
+  </main></div>`;
+const field = (v, focus) => `<div class="field${focus ? " focus" : ""}">${v}${focus ? `<span class="caret"></span>` : ""}</div>`;
+const detail = (name, email, done) => `<div class="ev">${evHeader()}<div class="detail"><div>
+  <div class="cover c1"><div class="date"><small>Dec</small><b>6</b></div></div>
+  <h1>ColorStack Social</h1>
+  <div class="facts"><span><b>Fri, Dec 6</b> · 6:00 to 8:30 PM</span><span><b>Student Center</b> · Room 460</span></div>
+  <p class="about">Meet the ColorStack chapter, eat, and hear from members who spent the summer interning. Bring a friend.</p></div>
+  <div class="panel">${done ? `<div class="ticket"><div class="tick"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2>You’re going</h2><p class="hint">Amani · amani@example.com</p>
+    <div class="code"><small>Confirmation code</small><b>CS-4821</b></div><p>Show this at the door. We sent a copy to your email.</p></div>`
+  : `<h2>Save your spot</h2><p class="hint">18 of 60 spots left</p>
+    <label>Name</label>${field(name, name && !email)}
+    <label>Email</label>${field(email, email !== "" && !done)}
+    <button class="rsvp">RSVP</button><p class="seats">Free · you can cancel any time</p>`}</div></div></div>`;
+const trHeader = `<header><div class="brand"><i></i>Parcel</div><span>Track</span><span>Ship</span><span>Help</span></header>`;
+const bar = (num, focus) => `<div class="trackbar${focus ? " focus" : ""}"><div class="val${num ? "" : " ph"}">${num || "Enter a tracking number"}${focus ? `<span class="caret"></span>` : ""}</div><button>Track</button></div>`;
+const track = (num, result) => `<div class="tr">${trHeader}<div class="hero${result ? " top" : ""}">
+  ${result ? "" : `<h1>Where’s my package?</h1><p class="lede">Live status from pickup to your door</p>`}${bar(num, num && !result)}
+  ${result ? `<div class="result"><div class="status"><small>Package 1Z999AA10123456784</small><h2>Out for delivery</h2><p class="eta">Arriving today by 8 PM</p>
+    <div class="steps"><div class="done">Label created</div><div class="done">Picked up</div><div class="done">In transit</div><div class="now">Out for delivery</div><div>Delivered</div></div>
+    <div class="pkg"><span>From<b>Charlotte, NC</b></span><span>To<b>Atlanta, GA</b></span><span>Weight<b>2.4 lb</b></span><span>Service<b>Ground</b></span></div></div>
+    <div class="history"><h3>History</h3>
+    <div><b>Out for delivery</b><span>Dec 4, 7:12 AM · Atlanta, GA</span></div>
+    <div><b>Arrived at facility</b><span>Dec 4, 4:40 AM · Atlanta, GA</span></div>
+    <div><b>Departed facility</b><span>Dec 3, 9:05 PM · Charlotte, NC</span></div>
+    <div><b>Picked up</b><span>Dec 3, 2:18 PM · Charlotte, NC</span></div></div></div>
+    <div class="route"><svg viewBox="0 0 1000 190"><path d="M90 140 C 260 40, 420 170, 600 90 S 860 60, 910 70" fill="none" stroke="#c6cfdd" stroke-width="5" stroke-linecap="round"/>
+    <path d="M90 140 C 260 40, 420 170, 600 90 S 760 70, 800 66" fill="none" stroke="#0f9d84" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="90" cy="140" r="9" fill="#10203f"/><circle cx="800" cy="66" r="13" fill="#fff" stroke="#0f9d84" stroke-width="5"/><circle cx="910" cy="70" r="9" fill="#fff" stroke="#10203f" stroke-width="4"/>
+    <text x="90" y="172" font-size="15" fill="#64708a" text-anchor="middle">Charlotte</text><text x="910" y="104" font-size="15" fill="#64708a" text-anchor="middle">Atlanta</text></svg></div>`
+  : `<p class="carriers">Works with UPS, FedEx, USPS and DHL numbers</p>
+    <div class="recent"><h3>Recently tracked</h3><div class="rows">
+    <div><i class="ok"></i><b>Delivered</b><span>Headphones · Nov 28</span><code>9400 1112 0299 4410</code></div>
+    <div><i class="ok"></i><b>Delivered</b><span>Textbooks · Nov 21</span><code>1Z999AA10123450021</code></div>
+    <div><i></i><b>Returned to sender</b><span>Desk lamp · Nov 14</span><code>7749 3020 1185</code></div></div></div>`}</div></div>`;
+const pages = {
+  "events-home": home(""),
+  "events-search": home("ColorStack"),
+  "events-detail": detail("", "", false),
+  "events-name": detail("Amani", "", false),
+  "events-email": detail("Amani", "amani@example.com", false),
+  "events-confirmed": detail("Amani", "amani@example.com", true),
+  "tracker-home": track("", false),
+  "tracker-typed": track("1Z999AA10123456784", false),
+  "tracker-result": track("1Z999AA10123456784", true),
+};
+document.getElementById("root").innerHTML = pages[state];
+</script>
+</body>
+</html>

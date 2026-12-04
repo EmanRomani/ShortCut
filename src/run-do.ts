@@ -1,4 +1,6 @@
 import type { Env, RunEvent, RunTrace } from "./types";
+import { parseOrigins } from "./executor";
+import { runJob, type RunnerJob } from "./runner/slow";
 
 /** One instance owns the persisted trace and live event stream for one run. */
 export class RunDurableObject {
@@ -36,7 +38,43 @@ export class RunDurableObject {
     if (url.pathname === "/ws") return request.headers.get("upgrade")?.toLowerCase() === "websocket" ? this.openSocket() : new Response("WebSocket upgrade required", {status:426});
     if (url.pathname === "/emit" && request.method === "POST") return this.emitFromWorker(request);
     if (url.pathname === "/fail" && request.method === "POST") return this.fail(request);
+    if (url.pathname === "/runner" && request.method === "POST") return this.queueRunner(request);
     return new Response("Not found", { status: 404 });
+  }
+
+  /** Austin's runner: store the job and run it from an alarm (alarms may run for up to 15 minutes). */
+  private async queueRunner(request: Request): Promise<Response> {
+    const job = (await request.json().catch(() => null)) as RunnerJob | null;
+    if (!job || (job.kind !== "slow" && job.kind !== "heal") || !job.instruction || !job.startingUrl) {
+      return Response.json({ error: "runner job needs kind, instruction and startingUrl" }, { status: 400 });
+    }
+    const row = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM trace WHERE id = 1").toArray()[0];
+    if (!row) return Response.json({ error: "run not found" }, { status: 404 });
+    try {
+      if (!parseOrigins(this._env.ALLOWED_ORIGINS ?? "").includes(new URL(job.startingUrl).origin)) throw new Error();
+    } catch {
+      return Response.json({ error: "startingUrl is not an allowed origin" }, { status: 400 });
+    }
+    if (await this.ctx.storage.get("job")) return Response.json({ error: "runner already queued" }, { status: 409 });
+    await this.ctx.storage.put("job", job);
+    await this.ctx.storage.setAlarm(Date.now());
+    return Response.json({ ok: true });
+  }
+
+  async alarm(): Promise<void> {
+    const job = await this.ctx.storage.get<RunnerJob>("job");
+    if (!job) return;
+    // At most once: a retried alarm must not start a second browser run.
+    await this.ctx.storage.delete("job");
+    const row = this.ctx.storage.sql.exec<{ payload: string }>("SELECT payload FROM trace WHERE id = 1").toArray()[0];
+    if (!row) return;
+    const trace = JSON.parse(row.payload) as RunTrace;
+    await runJob(this._env, trace.runId, job, async (type, data) => {
+      const response = await this.emitFromWorker(
+        new Request("https://run.internal/emit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, data }) }),
+      );
+      if (!response.ok) throw new Error(`Could not emit '${type}': HTTP ${response.status}`);
+    }, trace.createdAt).catch(() => {});
   }
 
   private async start(request: Request): Promise<Response> {
@@ -144,6 +182,8 @@ export class RunDurableObject {
       trace.answer = typeof data.answer === "string" ? data.answer : JSON.stringify(data.answer);
       trace.ms = Math.max(0, Date.now() - trace.createdAt);
       if(event.type === "fast_done") trace.path = "fast";
+      // A failed fast run that healed through the browser finishes on the slow path.
+      if(event.type === "done" && (event.data as {path?:string}).path === "slow") trace.path = "slow";
       trace.toolId = (event.data as {toolId?:string}).toolId;
       trace.llmCalls = data.llmCalls ?? trace.llmCalls;
       const endedAt = Date.now();
