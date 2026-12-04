@@ -27,6 +27,18 @@ The Events and Tracker sites provide controlled tasks for learning, replay, and 
 
 Direct tool execution makes no model calls. Natural-language routing and argument extraction can still use Workers AI.
 
+## Why Cloudflare
+
+Shortcut's loop is browse, learn, compile, verify, then serve. Each step needs a different kind of infrastructure: a real browser, a model, live state for each run, a database, object storage, vector search, and a fast place to run the finished API. On Cloudflare all of these are bindings on one Worker. The whole app is one `wrangler.jsonc` and one `wrangler deploy`, with no browser servers or model API keys to manage.
+
+The platform also shapes the product:
+
+- Browser Rendering lets the agent see the site's network requests, not just the page. Those requests are what the compiler turns into a tool.
+- A compiled tool is a single `fetch` from a Worker. On the live app the tool call itself takes about 100 ms, with no browser and no model.
+- Each run is a Durable Object. It owns the run's trace and streams every step to the dashboard over a WebSocket, so the race shows both paths live.
+- Vectorize matches a new task to a verified tool by meaning, so "RSVP Priya to the Hackathon Mixer" finds the tool that a different RSVP task created.
+- D1 keeps tool versions. When a site changes its API, the old version is marked superseded and the new one takes over.
+
 ## Cloudflare architecture
 
 | Product | Role |
