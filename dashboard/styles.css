@@ -23,7 +23,9 @@ h3 { font-size: 13px; font-weight: 500; margin: 0 0 10px; }
 p { margin: 0; }
 
 .top { display: flex; align-items: center; gap: 28px; padding: 14px 28px; border-bottom: 1px solid var(--line); background: var(--panel); }
-.brand { font-size: 18px; font-weight: 400; }
+.logo { font-size: 19px; }
+.logo { display: inline-flex; align-items: baseline; gap: 0.08em; font-family: "Plus Jakarta Sans", var(--display, var(--sans)); font-weight: 700; letter-spacing: -0.01em; color: #2e3336; }
+.logo .mark { height: 0.8em; width: auto; position: relative; top: 0.06em; }
 nav { display: flex; gap: 4px; }
 nav button { border: 0; background: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--dim); }
 nav button[aria-current="true"] { background: var(--bg); color: var(--ink); font-weight: 500; }
