@@ -56,6 +56,10 @@ h1 { font-size: 44px; line-height: 1.12; font-weight: 300; letter-spacing: 0.02e
 .tile .state code { font: 11.5px var(--mono); color: #a4500a; }
 .tile.done .state::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 7px; vertical-align: 1px; }
 
+.others-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -32px 0 48px; font-size: 17px; color: var(--muted); }
+.olist { display: inline-flex; gap: 6px; }
+.olist img { width: 24px; height: 24px; padding: 4px; border-radius: 7px; background: var(--panel); object-fit: contain; filter: grayscale(1) contrast(1.4); opacity: 0.9; transition: filter 0.2s, opacity 0.2s; }
+.olist img:hover { filter: none; opacity: 1; }
 .how { max-width: 1180px; margin: 0 auto; padding: 120px 48px 40px; }
 h2 { font-size: 44px; line-height: 48px; font-weight: 300; letter-spacing: 0.01em; margin: 0 0 56px; max-width: 760px; }
 .cols { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }

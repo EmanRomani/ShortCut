@@ -144,10 +144,25 @@ figcaption b { color: var(--muted); font-weight: 500; }
 .cf { width: 18px; height: 18px; flex: none; }
 .stacklist dd { margin: 2px 0 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
 
+.others { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 32px; }
+.others > div { background: var(--panel); border-radius: 12px; padding: 24px 28px 28px; }
+.ohead { color: var(--faint); font-size: 15px; margin: 0 0 16px; }
+.ologos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.ologos li { display: inline-flex; align-items: center; gap: 9px; font-size: 16px; color: var(--ink); }
+.ologos img { width: 22px; height: 22px; border-radius: 5px; object-fit: contain; }
+.compare { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 15.5px; line-height: 1.45; }
+.compare th, .compare td { text-align: left; vertical-align: top; padding: 16px 16px 16px 0; border-top: 1px solid var(--line); }
+.compare thead th { color: var(--faint); font-weight: 400; border-top: 0; padding-top: 24px; }
+.compare tbody th { font-weight: 500; width: 22%; }
+.compare td { color: var(--muted); }
+.compare tr.us th { color: var(--accent); }
+.compare tr.us td { color: var(--ink); }
+
 @media (max-width: 1320px) { .toc { display: none; } }
 @media (max-width: 1000px) {
   main { padding: 120px 20px 80px; }
-  .intro, .pair, .row-13, .stacklist, .parts li { grid-template-columns: 1fr; }
+  .intro, .pair, .row-13, .stacklist, .parts li, .others { grid-template-columns: 1fr; }
+  .compare { display: block; overflow-x: auto; }
   .parts li { gap: 12px; }
   .anatomy { padding: 16px; }
   .tool { padding: 4px 18px 8px; }

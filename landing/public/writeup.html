@@ -23,6 +23,7 @@
   <nav>
     <a href="#intro">Intro</a>
     <a href="#problem">Problem</a>
+    <a href="#others">Other agents</a>
     <a href="#solution">Solution</a>
     <a href="#goals">Goals</a>
     <a href="#agent">The agent</a>
@@ -165,6 +166,25 @@
       </svg>
       <figcaption>Four steps on screen, <b>one request</b> underneath.</figcaption>
     </figure>
+  </section>
+
+  <section id="others">
+    <p class="eyebrow">Other agents</p>
+    <h2>Where Shortcut sits</h2>
+    <p>Two kinds of tools come close. Browser agents do the task by driving the page, and they drive it again on every run. API reverse-engineering tools skip the browser later, but someone has to record the traffic first and keep the generated code working. Shortcut does both halves on its own.</p>
+    <div class="others">
+      <div><p class="ohead">Browser agents</p><ul class="ologos"><li><img src="./img/logos/openai.svg" alt=""><span>ChatGPT agent</span></li><li><img src="./img/logos/claude.svg" alt=""><span>Claude in Chrome</span></li><li><img src="./img/logos/perplexity.svg" alt=""><span>Comet</span></li><li><img src="./img/logos/browser-use.png" alt=""><span>Browser Use</span></li><li><img src="./img/logos/browserbase.svg" alt=""><span>Stagehand</span></li><li><img src="./img/logos/skyvern.png" alt=""><span>Skyvern</span></li></ul></div>
+      <div><p class="ohead">API reverse-engineering</p><ul class="ologos"><li><img src="./img/logos/integuru.svg" alt=""><span>Integuru</span></li><li><img src="./img/logos/notte.png" alt=""><span>Notte</span></li></ul></div>
+    </div>
+    <table class="compare">
+      <thead><tr><th></th><th>First run</th><th>Later runs</th><th>When the site changes</th></tr></thead>
+      <tbody>
+        <tr><th>Browser agents</th><td>A model plans each click in a real browser.</td><td>The same again, with the same model calls. Some cache the steps they learned, but a browser still runs.</td><td>It re-plans on the new page.</td></tr>
+        <tr><th>API reverse-engineering</th><td>You record a session or HAR file, then a model writes client code.</td><td>Your code calls the API directly.</td><td>Record again and regenerate the client.</td></tr>
+        <tr class="us"><th>Shortcut</th><td>The agent browses, records its own traffic, then compiles and verifies a tool.</td><td>One HTTP call, with no model for the action.</td><td>The call fails, it browses again and publishes a new version.</td></tr>
+      </tbody>
+    </table>
+    <p class="caption">From each project's public docs, December 2026.</p>
   </section>
 
   <section id="solution">
