@@ -6,14 +6,14 @@ The workflow in `.github/workflows/cloudflare.yml` checks pull requests and depl
 
 1. In [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens), create a token using the **Edit Cloudflare Workers** template. Restrict Account Resources to the account that owns Shortcut. Keep the template's Workers permissions and add **Account > D1 > Edit** for migrations. The account must also allow access to the existing R2 and Vectorize bindings; include **Workers R2 Storage > Edit** and **Vectorize > Read** if not already present. This workflow deploys an AI/browser binding but does not invoke AI models or browser sessions during CI.
 2. Open the repository's [Actions secrets settings](https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-/settings/secrets/actions).
-3. Create these **repository secrets** (not plain variables):
+3. Create this **repository secret** (not a plain variable):
 
 | Name | Value |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | The token created in step 1 |
-| `CLOUDFLARE_ACCOUNT_ID` | `6786a66cdc6e769bdda2013c5c4d65fe` |
 
 Paste the token directly into GitHub's secret field. Do not put it in a source file, commit, issue, or chat. The existing local `wrangler login` session does not authenticate a GitHub Actions runner.
+The workflow defaults to the account ID `6786a66cdc6e769bdda2013c5c4d65fe`; set the `CLOUDFLARE_ACCOUNT_ID` repository secret only if deploying to a different account.
 
 4. Commit the workflow and this documentation on your branch, push, and merge the pull request into `main`. The first successful production run confirms the credentials and deployment permissions are correct. These local file changes alone do not enable automatic deployment.
 
