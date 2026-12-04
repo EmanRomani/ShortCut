@@ -62,7 +62,7 @@ body[data-source="mock"] .source-note { display: inline; }
 .tour-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: #dcdcd6; transition: width 0.3s cubic-bezier(.3,.8,.3,1), background 0.3s; }
 .tour-dots button[aria-current="step"] { width: 22px; background: var(--accent); }
 .tour button:focus { outline: none; }
-.tour button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tour button:focus-visible { box-shadow: 0 0 0 3px rgba(243, 128, 32, 0.35); }
 .tour-actions { display: flex; gap: 8px; }
 .tour-actions button { min-width: 84px; padding: 8px 18px; font-size: 14px; }
 .tour-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0 0 2px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.85); color: var(--muted); font-size: 20px; line-height: 1; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
