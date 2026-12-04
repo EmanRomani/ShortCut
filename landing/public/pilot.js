@@ -42,6 +42,13 @@
   const tabs = [...section.querySelectorAll("[data-scene]")];
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   section.style.setProperty("--scene", `${SCENE_MS}ms`);
+  const SVG = "http://www.w3.org/2000/svg";
+  const wires = document.createElementNS(SVG, "svg");
+  wires.setAttribute("class", "wires");
+  wires.setAttribute("viewBox", "0 0 100 100");
+  wires.setAttribute("preserveAspectRatio", "none");
+  wires.setAttribute("aria-hidden", "true");
+  field.prepend(wires);
 
   let timers = [];
   let current = 0;
@@ -83,7 +90,14 @@
     field.classList.remove("busy");
     $("pilot-steps").innerHTML = sc.steps.map(([what, note]) => `<li><span class="what">${esc(what)}</span><span class="note">${esc(note)}</span></li>`).join("");
     field.querySelectorAll(".rq").forEach((r) => r.remove());
+    wires.innerHTML = "";
     sc.reqs.forEach(([m, path, kind], i) => {
+      const [x, y] = SPOTS[i];
+      const d = `M${x} ${y} C${x} ${(y + 50) / 2} ${(x + 50) / 2} 50 50 50`;
+      const g = document.createElementNS(SVG, "g");
+      g.setAttribute("class", `wire ${kind ?? ""}`);
+      g.innerHTML = `<path d="${d}" pathLength="1"/><path class="flow" d="${d}" pathLength="1"/>`;
+      wires.appendChild(g);
       const el = document.createElement("div");
       el.className = `rq ${kind ?? ""}`;
       el.style.left = `${SPOTS[i][0]}%`;
@@ -101,8 +115,9 @@
     [300, 1500, 2700, 4600].forEach((ms, i) => at(ms, () => stepOn(i)));
 
     const cards = [...field.querySelectorAll(".rq")];
-    cards.forEach((c, i) => at(2800 + i * 230, () => c.classList.add("in")));
-    at(4700, () => cards.forEach((c) => c.classList.add("judged")));
+    const wireEls = [...wires.children];
+    cards.forEach((c, i) => at(2800 + i * 230, () => { c.classList.add("in"); wireEls[i].classList.add("in"); }));
+    at(4700, () => [...cards, ...wireEls].forEach((c) => c.classList.add("judged")));
 
     // The target row: a new tool for the first two scenes, an existing one that breaks in the last.
     const t = sc.target;
