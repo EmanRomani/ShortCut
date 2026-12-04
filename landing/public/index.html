@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortcut: a browser agent that compiles itself into an API</title>
+<meta name="description" content="Shortcut watches a browser agent do a web task once, then compiles the request that did the work into a typed tool. Built entirely on Cloudflare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <p class="brand">Shortcut</p>
+    <h1>A browser agent that compiles itself into an API.</h1>
+    <p class="lede">The first time Shortcut does a web task, it clicks through the site in a real browser and records the network traffic. Then it turns the request that did the work into a typed tool. Every run after that is one direct call.</p>
+    <p class="links">
+      <a class="button" href="https://shortcut.REPLACE.workers.dev">Open the app</a>
+      <a href="https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-">Source on GitHub</a>
+      <a href="#demo">Watch the demo</a>
+    </p>
+  </header>
+
+  <section>
+    <h2>The problem</h2>
+    <p>Browser agents are slow and expensive. One task takes dozens of seconds and ten or more model calls, and the agent pays that full cost again on every run. When a button moves, it breaks. It never learns from the last time it did the same thing.</p>
+    <p>Under every one of those clicks, the page is calling an API. If you can find that call, you don't need the browser the second time.</p>
+  </section>
+
+  <section class="numbers">
+    <h2>Slow path and fast path</h2>
+    <p>Measured on the live demo, same task, both paths running at once.</p>
+    <table>
+      <thead><tr><th></th><th>Browser agent</th><th>Compiled tool</th></tr></thead>
+      <tbody>
+        <tr><td>Time</td><td class="mono">[slow ms]</td><td class="mono fast">[fast ms]</td></tr>
+        <tr><td>LLM calls</td><td class="mono">[slow calls]</td><td class="mono fast">[fast calls], 0 for the action</td></tr>
+        <tr><td>Breaks when the layout changes</td><td>Yes</td><td>No</td></tr>
+      </tbody>
+    </table>
+    <p class="speedup"><span class="mono">[N]×</span> faster</p>
+  </section>
+
+  <section class="wide">
+    <h2>How it works</h2>
+    <figure><img src="./architecture.svg" alt="Architecture: the dashboard talks to an App Worker. The Worker starts a Run Durable Object, which drives Browser Rendering against the demo sites, asks Workers AI for each action, writes screenshots to R2 and saves verified tools to D1. On the fast path, the App Worker matches the task with Vectorize, loads the tool from D1, and calls the demo site's API directly."></figure>
+  </section>
+
+  <section>
+    <ol class="steps">
+      <li><h3>Watch</h3><p>A Durable Object drives a real browser through Browser Rendering. Each step, a Workers AI model sees the page's interactive elements and picks one action. Every fetch the page makes is recorded.</p></li>
+      <li><h3>Find the key request</h3><p>Shortcut drops images, scripts and analytics, then ranks what's left. The request whose response holds the answer, and whose body holds values from the task, wins. Earlier requests that feed it, like a CSRF token, become prereqs.</p></li>
+      <li><h3>Compile</h3><p>The agent does the task a second time with different inputs. Fields that changed between the two runs are parameters, fields that stayed the same are constants, and fields filled from a prereq are derived. The model only names the parameters.</p></li>
+      <li><h3>Verify</h3><p>The tool is replayed with the original inputs and called once with new ones. Only tools that pass both checks are saved to D1 and used.</p></li>
+      <li><h3>Take the shortcut</h3><p>A new task is matched against verified tools with Vectorize, a small model fills in the arguments, and the Worker makes the call directly. No browser, and no model call for the action itself.</p></li>
+      <li><h3>Heal</h3><p>If a compiled call fails, Shortcut falls back to the browser, recompiles, and saves a new version next to the old one, with a diff of what changed.</p></li>
+    </ol>
+  </section>
+
+  <section id="demo">
+    <h2>Demo</h2>
+    <div class="video">[demo video]</div>
+  </section>
+
+  <section>
+    <h2>Built on Cloudflare</h2>
+    <dl class="stack">
+      <div><dt>Workers</dt><dd>The app API, the dashboard, the fast-path executor, and both demo sites.</dd></div>
+      <div><dt>Browser Rendering</dt><dd>The real browser the agent drives on the slow path, with request capture.</dd></div>
+      <div><dt>Workers AI</dt><dd>Llama 3.3 70B for agent steps and compiling, Llama 3.1 8B for routing and filling arguments, and bge-base for embeddings.</dd></div>
+      <div><dt>Durable Objects</dt><dd>One per run. It drives the agent, keeps the live trace, and streams events to the dashboard over a WebSocket.</dd></div>
+      <div><dt>D1</dt><dd>Compiled tools, their versions and verification state, and run summaries.</dd></div>
+      <div><dt>R2</dt><dd>A screenshot of every step and the full trace of every run.</dd></div>
+      <div><dt>Vectorize</dt><dd>Matches a new task to the right verified tool.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Scope</h2>
+    <p>Shortcut is for teams turning their own internal web tools, or sites with public data, into APIs their agents can call. It doesn't log into anyone's accounts, store credentials or cookies, or get past bot protection. Compiled tools store templates, never captured secrets. Tokens in a trace are redacted before it's saved, and each tool is rate limited.</p>
+    <p>Verification creates real RSVPs on our own demo site. That's fine because we own it.</p>
+  </section>
+
+  <section>
+    <h2>What's next</h2>
+    <ul>
+      <li>Serve every verified tool over MCP, so any agent can call them.</li>
+      <li>Compile multi-step flows, where one task needs several requests in order.</li>
+      <li>Watch a team's own browser sessions to build tools without an agent run.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <h2>Team</h2>
+    <dl class="team">
+      <div><dt>Amani</dt><dd>Dashboard, write-up, demo</dd></div>
+      <div><dt>Emmanuel</dt><dd>Backend, platform, demo sites</dd></div>
+      <div><dt>Austin</dt><dd>Agent, compiler, router</dd></div>
+    </dl>
+  </footer>
+</main>
+</body>
+</html>
