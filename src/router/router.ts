@@ -122,7 +122,30 @@ async function fillArgs(llm: Llm, task: string, tool: ToolSpec): Promise<Record<
       { role: "user", content: JSON.stringify({ task, tool: tool.description, inputs: tool.inputSchema.properties }) },
     ],
   });
-  return reply && typeof reply === "object" ? reply : {};
+  const args = reply && typeof reply === "object" ? reply : {};
+  // The model garbles long ids when it retypes them (1Z999AA… came back as E999AA…), so an id that
+  // appears in the task verbatim is copied out of it by the shape of the tool's example.
+  for (const [name, p] of Object.entries(tool.inputSchema.properties)) {
+    const shape = idShape(exampleOf(p));
+    const found = shape ? [...new Set(task.match(shape) ?? [])] : [];
+    if (found.length === 1) args[name] = found[0];
+  }
+  return args;
+}
+
+function exampleOf(p: unknown): string | undefined {
+  const { examples, description } = p as { examples?: unknown[]; description?: string };
+  if (typeof examples?.[0] === "string") return examples[0];
+  return description?.match(/e\.g\.\s*(\S+)/)?.[1];
+}
+
+/** A regex for ids shaped like the example: runs of letters and digits, at least 6 long, containing a digit. */
+export function idShape(example?: string): RegExp | null {
+  if (!example || example.length < 6 || !/\d/.test(example) || !/^[A-Za-z0-9_-]+$/.test(example)) return null;
+  const body = example.replace(/[A-Za-z]+|\d+|[_-]/g, (run) =>
+    /\d/.test(run) ? `\\d{${run.length}}` : /[A-Za-z]/.test(run) ? `[A-Za-z]{${run.length}}` : `\\${run}`,
+  );
+  return new RegExp(`(?<![A-Za-z0-9])${body}(?![A-Za-z0-9])`, "g");
 }
 
 /** Check and coerce arguments against the tool's inputSchema. */

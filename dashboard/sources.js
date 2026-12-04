@@ -17,6 +17,21 @@ export async function pickSource(onEvent) {
   return mockSource(onEvent);
 }
 
+// The backend returns flat D1 rows; the dashboard keeps { tool, version, verified, ... }.
+function toToolRow(r) {
+  if (r.tool) return r;
+  const parse = (v) => (typeof v === "string" ? JSON.parse(v) : v);
+  const spec = parse(r.request_template) ?? {};
+  return {
+    tool: { ...spec, id: r.id, version: r.version, domain: r.domain ?? spec.domain, description: r.description ?? spec.description, inputSchema: parse(r.inputSchema) ?? spec.inputSchema, outputPath: r.outputPath ?? spec.outputPath },
+    version: r.version ?? 1,
+    verified: r.verified ?? r.status === "verified",
+    superseded: r.status === "superseded",
+    uses: r.uses ?? r.success_count ?? 0,
+    lastUsedAt: null,
+  };
+}
+
 function liveSource(onEvent) {
   const sockets = {};
   const watch = (runId) => {
@@ -47,7 +62,7 @@ function liveSource(onEvent) {
     },
     async listTools() {
       const res = await fetch("/api/tools");
-      return res.ok ? res.json() : [];
+      return res.ok ? (await res.json()).map(toToolRow) : [];
     },
     callTool: (id, args) => post(`/api/tools/${encodeURIComponent(id)}/call`, { args }),
     shotUrl: (key) => {
