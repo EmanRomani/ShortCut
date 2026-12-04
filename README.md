@@ -1,40 +1,168 @@
 # Shortcut
 
-Shortcut is a Cloudflare browser-agent starter: the first run follows a website in a real browser, captures its API traffic, and aims to turn useful requests into reusable tools.
+**Browser agents that get faster with use.**
 
-## Deployed services
+Shortcut learns a web task by completing it in a real browser and recording the page's network traffic. It identifies the API request that did the work, turns it into a parameterized tool, and verifies that tool before reuse. Later tasks can use direct HTTP requests instead of repeating the browser steps.
 
-- [App backend](https://shortcut-app.shortcut-tech-league.workers.dev) (dashboard placeholder)
-- [Events demo](https://events-demo.shortcut-tech-league.workers.dev)
-- [Tracker demo](https://tracker-demo.shortcut-tech-league.workers.dev)
+Built for the **Tech League Championship Round — Best Use of Cloudflare**.
 
-Health, D1 tool listing, Events listing, and package tracking were verified on the deployed services. See [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md) for API contracts and the remaining agent/dashboard integrations.
+## Demo services
 
-## Current framework
+| Service | Link |
+| --- | --- |
+| App | [shortcut-app.shortcut-tech-league.workers.dev](https://shortcut-app.shortcut-tech-league.workers.dev) |
+| Events demo | [events-demo.shortcut-tech-league.workers.dev](https://events-demo.shortcut-tech-league.workers.dev) |
+| Package tracker demo | [tracker-demo.shortcut-tech-league.workers.dev](https://tracker-demo.shortcut-tech-league.workers.dev) |
 
-- `src/index.ts`: task API, run lookup, tools API, allowlist validation, and static asset fallback.
-- `src/run-do.ts`: one SQLite-backed Durable Object per run, with state snapshots and WebSocket event replay.
-- `migrations/0001_schema.sql`: D1 tables for runs, verified tools, and metrics.
-- `demos/site`: deterministic flight search and product price APIs, HTML pages, noise requests, and a persistent API-change toggle.
-- `public`: temporary landing page until the dashboard is connected.
+The Events and Tracker sites provide controlled tasks for learning, replay, and API-change demonstrations.
 
-## Run locally
+## How it works
 
-1. Use Node.js 22.14 or newer and run `npm.cmd ci` at the repository root.
-2. Run `npm.cmd run dev` for the app.
-3. In separate terminals, run `npm.cmd run dev:events` and `npm.cmd run dev:tracker`.
-4. Open `http://localhost:8791` for Events and `http://localhost:8792` for Tracker.
+1. **Learn:** a browser agent follows the task while recording actions, screenshots, and network requests.
+2. **Find the request:** rank captured traffic to separate useful API requests and prerequisites from background noise.
+3. **Compile:** compare runs with different inputs to infer parameters, constants, and values such as fresh CSRF tokens.
+4. **Verify:** replay the tool and check it with different arguments before making it available for reuse.
+5. **Reuse:** match another task to a verified tool and execute its HTTP requests directly.
+6. **Recover:** when an upstream change breaks a tool, the integrated runner can return to the browser and build a replacement version.
 
-The configured database and cloud resources already exist. The app currently uses remote D1 and permits only the deployed demo origins. See the handoff's local startup section for local origin/database overrides. On shells without PowerShell's script restriction, `npm` and `npx` work in place of `npm.cmd` and `npx.cmd`.
+Direct tool execution makes no model calls. Natural-language routing and argument extraction can still use Workers AI.
+
+## Cloudflare architecture
+
+| Product | Role |
+| --- | --- |
+| Workers | Task API, tool execution, routing, and app hosting |
+| Workers AI | Browser action selection, request interpretation, compilation, argument extraction, and embeddings |
+| Browser Rendering | Real browser sessions through Cloudflare Puppeteer |
+| Durable Objects | Per-run state, background runner coordination, and live WebSocket events; persistent demo state |
+| D1 | Runs, versioned tools, verification status, and performance records |
+| Vectorize | Similarity matching against verified tools |
+| R2 | Screenshots and archived run traces |
+| Workers Static Assets | Dashboard and landing-page assets |
 
 ## Integration status
 
-Emmanuel's backend additions and exact integration instructions are in [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md). Events and Tracker demos now have separate Worker configurations. Direct calls of verified tools are implemented, including prerequisite extraction and template filling. `npm test` checks the executor and demo handlers without installed dependencies.
+The hackathon code is currently split across branches:
 
-The task endpoint validates instructions, modes, starting URLs, and allowed origins. The Run Durable Object stores trace state and streams events. The slow-path browser agent, request recorder, compiler, verifier, tool matcher, self-healing controller, MCP server, dashboard, and metrics summaries still need integration. Explicit fast runs can execute a supplied verified tool ID and arguments; a slow run remains queued for the browser-agent handoff. A race can submit both runs when supplied a verified tool ID, arguments, and starting URL.
+| Branch | Contents |
+| --- | --- |
+| `emans-branch` | Backend API, demo Workers, deployment workflow, dashboard-compatible tool responses, and failed-run error events |
+| [amani-code](https://github.com/EmanRomani/Tech-League---Championship-Round-Cloudflare-/tree/amani-code) | Dashboard and landing page, plus Austin's integrated browser agent, recorder, compiler, router, verifier, and self-healing runner |
+| `main` | Shared merge target and automatic production deployment branch |
 
-`ALLOWED_ORIGINS` is configured for the two deployed demo origins.
+The complete live demo requires the combined app code and backend fixes to be merged and deployed. This backend checkout still serves the starter page from `public/`; slow runs wait for the runner integration. The combined app configuration serves `dashboard/`.
 
-## Automatic deployment
+MCP serving and a metrics-summary API remain follow-on work. Use real run timings for performance comparisons and submission results.
 
-The GitHub Actions workflow in `.github/workflows/cloudflare.yml` checks pull requests and deploys all three Workers after successful checks on `main`. Add the two Cloudflare repository secrets and merge the workflow to enable it; see [DEPLOYMENT.md](DEPLOYMENT.md) for setup and troubleshooting.
+## Demo walkthrough
+
+On the integrated app, use these tasks to compare learning and reuse:
+
+| Task | What to check |
+| --- | --- |
+| `Track package 1Z999AA10123456784` | First browser run, captured requests, compiled tool, and verification |
+| `Track package 1Z999AA10123456785` | Reuse the verified tool with a different tracking number |
+| `RSVP Emanuel to ColorStack Social using emanuel@example.com` | Search, event selection, CSRF prerequisite, and RSVP confirmation |
+
+After a tool is verified, use the dashboard's race view to compare browser and tool execution. Compare elapsed time, model calls, and answers.
+
+For the self-healing demonstration, enable **API change** on the Events site. This moves RSVP from `/api/rsvp` to `/api/v2/rsvp` and makes the old endpoint return HTTP 410. Repeat an RSVP task to exercise recovery, then turn the toggle off. Adding `?v=2` to an Events page also changes the form layout without changing the API.
+
+RSVP retries for the same event and email return the existing confirmation without consuming another spot.
+
+## Local development
+
+Use **Node.js 22.14 or newer**, npm, and access to the team's Cloudflare account for bound cloud services.
+
+```sh
+npm ci
+npm run typecheck
+npm test
+```
+
+Authenticate with `npx wrangler login` if needed. Run the app and demos in separate terminals:
+
+```sh
+# Terminal 1: app
+npm run dev
+```
+
+```sh
+# Terminal 2: Events
+npm run dev:events
+```
+
+```sh
+# Terminal 3: Tracker
+npm run dev:tracker
+```
+
+| Service | Local URL |
+| --- | --- |
+| App | [localhost:8787](http://localhost:8787) |
+| Events | [localhost:8791](http://localhost:8791) |
+| Tracker | [localhost:8792](http://localhost:8792) |
+
+On Windows, use `npm.cmd` and `npx.cmd` if PowerShell blocks the `.ps1` commands.
+
+The committed configuration uses **remote D1** and allows the two deployed demo origins. To target local demos, add this override to an untracked `.dev.vars` file:
+
+```dotenv
+ALLOWED_ORIGINS=http://localhost:8791,http://localhost:8792
+```
+
+For an isolated local database, set the D1 binding's `remote` option to `false` in your local configuration and run `npx wrangler d1 migrations apply shortcut-db --local`. Keep local-only overrides out of deployment commits. See [BACKEND_HANDOFF.md](BACKEND_HANDOFF.md) for the detailed setup and API contracts.
+
+The combined branch also supports a dashboard preview using scripted data:
+
+```sh
+cd dashboard
+python -m http.server 8787
+# Open http://localhost:8787/?source=mock&speed=4
+```
+
+Use `?source=live` on the integrated app to explicitly select the backend during live testing.
+
+## Backend API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | Worker health |
+| `POST /api/task` | Submit a task in auto, slow, or fast mode |
+| `POST /api/race` | Submit browser and tool runs for comparison |
+| `GET /api/runs/:id` | Read the current run trace |
+| `GET /api/runs/:id/ws` | Stream run events with replay |
+| `GET /api/runs/:id/trace` | Read the archived trace |
+| `GET /api/runs/:id/screenshots/:n` | Fetch a step screenshot |
+| `GET /api/tools` | List tools as `{tool, version, verified, superseded, uses, lastUsedAt}` rows |
+| `GET /api/tools/:id` | Read matching tool rows |
+| `POST /api/tools/:id/call` | Call a verified tool with `{args}` |
+
+The public executor supports tools on allowed demo origins and resolves CSRF prerequisites fresh for each call. Tools requiring secret resolution are not supported. Failed runs emit persisted `error` events with `{stage,message}`, allowing the dashboard to stop its running state and show the reason. `lastUsedAt` is currently `null` because it is not stored in D1.
+
+## Checks and deployment
+
+`npm test` covers executor validation, prerequisites, origin and redirect checks, demo behavior, dashboard tool responses, and failed-run persistence and events. `npm run typecheck` checks TypeScript. Use a live browser-to-tool run to validate the complete integration.
+
+The [GitHub Actions workflow](.github/workflows/cloudflare.yml) checks pull requests targeting `main`. Successful pushes or merges to `main` apply pending D1 migrations and deploy Events, Tracker, and the app. Configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets; see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+Manual deployment from the repository root:
+
+```sh
+npx wrangler d1 migrations apply shortcut-db --remote
+npx wrangler deploy --config demos/events/wrangler.jsonc
+npx wrangler deploy --config demos/tracker/wrangler.jsonc
+npx wrangler deploy
+```
+
+The landing page is a separate Worker on the combined branch. Deploy it with `npx wrangler deploy --config landing/wrangler.jsonc`; the current CI workflow covers only the three Workers above.
+
+The team's D1 database, R2 bucket, and Vectorize index are already provisioned. Reuse the existing bindings in `wrangler.jsonc`.
+
+## Team
+
+| Contributor | Focus |
+| --- | --- |
+| Emanuel | Backend API, demo services, Cloudflare setup, CI, and integration fixes |
+| Austin | Browser agent, request capture, compiler, router, verifier, and runner |
+| Amani | Dashboard, landing page, event contract, and demo presentation |
