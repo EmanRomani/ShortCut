@@ -35,6 +35,10 @@ The task endpoint validates instructions, modes, starting URLs, and allowed orig
 
 `ALLOWED_ORIGINS` is configured for the two deployed demo origins.
 
+## Automatic deployment
+
+The GitHub Actions workflow in `.github/workflows/cloudflare.yml` checks pull requests and deploys all three Workers after successful checks on `main`. Add the two Cloudflare repository secrets and merge the workflow to enable it; see [DEPLOYMENT.md](DEPLOYMENT.md) for setup and troubleshooting.
+
 ## Dashboard and landing page
 
 A browser agent that compiles itself into an API. The first run clicks through a site in a real browser and records the network. Shortcut turns the request that did the work into a typed tool, so the next run is one direct call.
@@ -63,7 +67,7 @@ Without `?source=`, the dashboard calls `GET /api/tools`. It uses the live backe
 - Serve `dashboard/` as static assets: `"assets": { "directory": "./dashboard" }` in the App Worker's `wrangler.jsonc`.
 - `POST /api/task`, `POST /api/race`, `GET /api/tools`, and `POST /api/tools/:id/call`, with the shapes in `contracts/events.ts`. `GET /api/tools` returns `ToolRow[]`.
 - `GET /api/runs/:id/ws` streams `Envelope` events. On connect, send the run's stored events first, because the dashboard opens the socket after `POST /api/task` returns. Replays are safe: the dashboard upserts steps by `pass` and `n`, and requests by `id`.
-- `GET /api/shots/<screenshotKey>` serves the R2 screenshot, for example `/api/shots/runs/r_8f2/3.png`.
+- `GET /api/runs/:id/screenshots/:n` serves a step's R2 screenshot. The dashboard maps a `screenshotKey` like `runs/r_8f2/3.png` to that route.
 
 Fields the dashboard uses on top of the spec, all optional:
 
@@ -76,7 +80,7 @@ Fields the dashboard uses on top of the spec, all optional:
 ### Deploy the landing page
 
 ```sh
-cd landing && npx wrangler deploy
+cd landing && CLOUDFLARE_ACCOUNT_ID=<team account id> npx wrangler deploy
 ```
 
-Before deploying, fill in the bracketed values in `landing/public/index.html` with numbers from a real race, the app URL, and the demo video.
+The landing page is not part of the GitHub workflow. It is live at https://shortcut-landing.shortcut-tech-league.workers.dev. Before deploying, replace the remaining `REPLACE-` links (submission, LinkedIn).

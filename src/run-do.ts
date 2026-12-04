@@ -133,7 +133,8 @@ export class RunDurableObject {
     trace.path = body.path ?? trace.path;
     trace.failureReason = body.reason ?? "run failed";
     trace.ms = Math.max(0, Date.now() - trace.createdAt);
-    const event: RunEvent = { type: "status", runId: trace.runId, t: Date.now(), data: { status: "failed", reason: trace.failureReason } };
+    // The dashboard settles failed runs on error events, including replayed failures.
+    const event: RunEvent = { type: "error", runId: trace.runId, t: Date.now(), data: { stage: trace.path ?? "run", message: trace.failureReason } };
     trace.events.push(event);
     this.ctx.storage.sql.exec("INSERT INTO events (payload) VALUES (?)", JSON.stringify(event));
     this.ctx.storage.sql.exec("INSERT OR REPLACE INTO trace (id, payload) VALUES (1, ?)", JSON.stringify(trace));

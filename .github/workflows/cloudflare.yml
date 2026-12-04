@@ -1,0 +1,104 @@
+name: Check and deploy Cloudflare Workers
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep production releases in order and avoid interrupting a migration/deploy.
+concurrency:
+  group: cloudflare-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  check:
+    name: Typecheck, test, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22.14.0"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check TypeScript
+        run: npm run typecheck
+
+      - name: Run backend tests
+        run: npm test
+
+      - name: Build Events Worker
+        run: npx --no-install wrangler deploy --dry-run --config demos/events/wrangler.jsonc --outdir "$RUNNER_TEMP/events-build"
+
+      - name: Build Tracker Worker
+        run: npx --no-install wrangler deploy --dry-run --config demos/tracker/wrangler.jsonc --outdir "$RUNNER_TEMP/tracker-build"
+
+      - name: Build app Worker
+        run: npx --no-install wrangler deploy --dry-run --outdir "$RUNNER_TEMP/app-build"
+
+  deploy:
+    name: Deploy production
+    needs: check
+    # PRs only run checks. Manual dispatches can deploy only the main branch.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check deployment credentials
+        shell: bash
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in repository Settings > Secrets and variables > Actions. See DEPLOYMENT.md."
+            exit 1
+          fi
+
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22.14.0"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Apply pending production D1 migrations
+        run: npx --no-install wrangler d1 migrations apply shortcut-db --remote
+
+      - name: Deploy Events
+        run: npx --no-install wrangler deploy --config demos/events/wrangler.jsonc
+
+      - name: Deploy Tracker
+        run: npx --no-install wrangler deploy --config demos/tracker/wrangler.jsonc
+
+      - name: Deploy app
+        run: npx --no-install wrangler deploy
+
+      - name: Check deployed app and database endpoints
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 --max-time 20 https://shortcut-app.shortcut-tech-league.workers.dev/health
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 --max-time 20 https://shortcut-app.shortcut-tech-league.workers.dev/api/tools
