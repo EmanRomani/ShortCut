@@ -48,6 +48,44 @@
   </div>
 </header>
 
+<section class="pilot" id="pilot" aria-label="How Shortcut compiles a site, illustrated">
+  <h2 class="pilot-title">Turn a website into an API on autopilot</h2>
+  <div class="pilot-bar">
+    <p class="ask"><span>Give it a task</span><span class="ask-pill" id="pilot-task">RSVP Amani to the ColorStack Social</span></p>
+    <div class="pilot-tabs" role="tablist">
+      <button role="tab" data-scene="events" aria-selected="true">Event RSVPs</button>
+      <button role="tab" data-scene="tracker" aria-selected="false">Package tracking</button>
+      <button role="tab" data-scene="heal" aria-selected="false">Site changes</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="pcard agent">
+      <div class="pcard-head"><span>Browser agent</span><span class="mono" id="pilot-round">Run 1 of 2</span></div>
+      <ol id="pilot-steps"></ol>
+    </div>
+    <div class="field" id="pilot-field">
+      <span class="pulse" aria-hidden="true"></span>
+      <div class="node">
+        <div class="node-core"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="41" height="41" rx="9"/><path d="M31 3.5C31.4 9.6 33.6 12.6 38.6 12.9C41.6 13.1 43.6 14.6 44.5 17"/><path d="M31 3.5C36.6 5.6 41.4 10.6 44.5 17"/></svg></div>
+        <span id="pilot-node-label">Shortcut</span>
+      </div>
+    </div>
+    <div class="pcard saved">
+      <div class="pcard-head"><span>Saved on Shortcut</span><span class="mono" id="pilot-count">0 tools</span></div>
+      <p class="plabel">Tools</p>
+      <ul class="ptools" id="pilot-tools"></ul>
+      <p class="plabel split"><span>Time per run</span><span>Browser, then tool</span></p>
+      <div class="pbars" id="pilot-bars"></div>
+      <p class="plabel">History</p>
+      <ol class="phist" id="pilot-hist"></ol>
+    </div>
+  </div>
+  <div class="pilot-foot">
+    <p>Illustration. The tasks, requests and timings are examples</p>
+    <p class="legend"><span><i class="sw browser"></i>Browser run</span><span><i class="sw tool"></i>Tool call</span><span><i class="sw key"></i>Key request</span></p>
+  </div>
+</section>
+
 <section class="how" id="how">
   <h2>From a clicked task to an API call, Shortcut does the compiling</h2>
   <ol class="cols">
@@ -115,5 +153,6 @@
 
 <script src="./grid.js"></script>
 <script src="./bits.js"></script>
+<script src="./pilot.js"></script>
 </body>
 </html>
