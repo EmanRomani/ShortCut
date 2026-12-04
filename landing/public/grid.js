@@ -1,4 +1,5 @@
 // Hero grid: every tile is one recorded browser run, played back frame by frame like a clip.
+// Events and Tracker are the team's demo sites; Hacker News and Wikipedia frames are recorded from the real sites.
 // When a run reaches its last frame its caption says which tool it compiled into, then it starts again.
 const EPISODES = {
   events: {
@@ -18,6 +19,18 @@ const EPISODES = {
     params: "id",
     tasks: ["Track package …784", "Track package …785", "Track package …786"],
   },
+  hn: {
+    frames: ["hn-home.jpg", "hn-typed.jpg", "hn-results.jpg"],
+    tool: "hn_search",
+    real: true,
+    tasks: ["Find HN posts about Cloudflare Workers", "Find HN posts about Durable Objects", "Find HN posts about browser agents"],
+  },
+  wiki: {
+    frames: ["wiki-home.jpg", "wiki-typed.jpg", "wiki-article.jpg"],
+    tool: "wiki_summary",
+    real: true,
+    tasks: ["Summarize the Wikipedia page on Cloudflare", "Summarize the Wikipedia page on WebAssembly", "Summarize the Wikipedia page on Atlanta"],
+  },
 };
 
 const grid = document.getElementById("grid");
@@ -25,13 +38,14 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tiles = [];
 
 // A fixed mix, so the two sites interleave like a dataset instead of repeating in a visible stripe.
-const SITES = "etetteeetetetteete";
+const CODES = { e: "events", t: "tracker", h: "hn", w: "wiki" };
+const SITES = "ehtwetwhewthtewhet";
 SITES.split("").forEach((code, i) => {
-  const site = code === "t" ? "tracker" : "events";
+  const site = CODES[code];
   const ep = EPISODES[site];
   const el = document.createElement("figure");
   el.className = "tile";
-  el.dataset.site = site;
+  el.dataset.kind = ep.real ? "real" : "demo";
   el.innerHTML = `
     <div class="frame"><img alt="" src="./img/${ep.frames[0]}"></div>
     <figcaption><span class="task">${ep.tasks[i % ep.tasks.length]}</span><span class="state"></span></figcaption>`;
@@ -79,14 +93,14 @@ document.querySelectorAll(".filters button").forEach((b) =>
     document.querySelectorAll(".filters button").forEach((x) => x.setAttribute("aria-pressed", x === b));
     const f = b.dataset.filter;
     tiles.forEach(({ el }) => {
-      const show = f === "all" || (f === "compiled" ? el.classList.contains("done") : el.dataset.site === f);
+      const show = f === "all" || (f === "compiled" ? el.classList.contains("done") : el.dataset.kind === f);
       el.classList.toggle("dim", !show);
     });
   }),
 );
 
 // The task box types through example tasks.
-const TASKS = ["RSVP Amani to the ColorStack Social", "Track package 1Z999AA10123456784", "RSVP Jordan to GSU AI Night", "RSVP Sam to the Cloudflare Workshop"];
+const TASKS = ["RSVP Amani to the ColorStack Social", "Find HN posts about Cloudflare Workers", "Track package 1Z999AA10123456784", "Summarize the Wikipedia page on Cloudflare"];
 const typed = document.getElementById("typed");
 if (!still) {
   let t = 0, i = TASKS[0].length, deleting = true;
