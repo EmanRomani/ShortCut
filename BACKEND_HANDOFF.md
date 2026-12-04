@@ -58,14 +58,16 @@ Use the `ToolSpec` type in `src/executor.ts` for compiler output. After both ver
 | `GET /api/runs/:id/ws` | WebSocket event stream; starts with `run_state`, followed by event history |
 | `GET /api/runs/:id/trace` | R2 archive after terminal outcome |
 | `GET /api/runs/:id/screenshots/:n` | PNG for a stored step |
-| `GET /api/tools` | Tools with compiler fields plus `verified`, `uses`, and `version` |
-| `GET /api/tools/:id` | Array of matching database rows (currently one per unique ID) |
+| `GET /api/tools` | Array of dashboard rows: `{tool,version,verified,superseded,uses,lastUsedAt}` |
+| `GET /api/tools/:id` | Array of matching dashboard rows (currently one per unique ID) |
 | `POST /api/tools/:id/call` | `{args}` → `{answer,ms,llmCalls:0}` |
 | `POST /api/race` | `{task,startingUrl,toolId,args}` → `{slowRunId,fastRunId}` |
 
+The tools responses nest compiler fields under `tool`, including `tool.id` and parsed `tool.inputSchema`. Row metadata stays outside `tool`. `uses` counts successful calls, and `lastUsedAt` is `null` because the database does not currently store that timestamp. The list and detail endpoints use the same response shape.
+
 `instruction` and `forcedMode` remain supported aliases. Auto mode currently queues slow runs until Austin's matcher is connected. Explicit fast/race calls need a verified `toolId` and arguments. A race submits both runs concurrently; its slow side waits for the runner integration. Without a supplied/matched tool, race returns 409 and starts neither run. Fast runs emit `fast_done`; direct tool-library calls return their result without creating a run. The executor rejects redirects instead of replaying them and checks redirect destinations against the allowlist.
 
-WebSocket snapshots already contain historical events: render the snapshot or replay the backlog, rather than appending both copies. Live reconnect after hibernation uses `ctx.getWebSockets()`.
+WebSocket snapshots already contain historical events: render the snapshot or replay the backlog, rather than appending both copies. Live reconnect after hibernation uses `ctx.getWebSockets()`. Failures reported through the internal `/fail` endpoint persist and broadcast an `error` event with `{stage,message}`, so the dashboard settles the run and displays its failure reason. These errors are also included in the replay backlog and archived trace.
 
 ## Demo tasks
 
@@ -93,4 +95,4 @@ The agent/router/dashboard integrations are still required for a complete live d
 
 `npm test` runs dependency-free Node tests against the real executor and demo handlers with an in-memory Durable Object storage substitute. They cover parameter validation, URL encoding, prerequisites, origin/redirect blocking, failed upstream calls, missing output paths, RSVP/CSRF/idempotency, API changes, and tracking.
 
-All seven unit tests and `npm.cmd run typecheck` passed. Wrangler dry-run builds passed for all three deployed Workers. Local runtime checks returned 200 for the demo HTML and tracking API. Durable Object calls failed in the restricted development session, including a minimal unrelated test object; the user subsequently confirmed the Events API worked from their normal terminal, and the deployed Events API was verified directly in a browser. Production D1 reads also passed through `/api/tools`. Run completion, live WebSocket streaming, R2 writes, and an end-to-end fast/slow race still need runtime verification after the team integrations are connected.
+The backend and tools-response unit tests and `npm.cmd run typecheck` passed. Wrangler dry-run builds passed for all three deployed Workers. Local runtime checks returned 200 for the demo HTML and tracking API. Durable Object calls failed in the restricted development session, including a minimal unrelated test object; the user subsequently confirmed the Events API worked from their normal terminal, and the deployed Events API was verified directly in a browser. Production D1 reads also passed through `/api/tools`. Run completion, live WebSocket streaming, R2 writes, and an end-to-end fast/slow race still need runtime verification after the team integrations are connected.

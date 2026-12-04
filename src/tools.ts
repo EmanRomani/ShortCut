@@ -18,7 +18,29 @@ export function specFromRow(row: ToolRow): ToolSpec {
   };
 }
 export function publicTool(row: ToolRow) {
-  return {...row,...specFromRow(row),verified:row.status==="verified",uses:row.success_count,input_schema:JSON.parse(row.input_schema),output_schema:JSON.parse(row.output_schema),required_secrets:JSON.parse(row.required_secrets)};
+  const spec = specFromRow(row);
+  return {
+    tool: {
+      ...spec,
+      version: row.version,
+      domain: spec.domain ?? new URL(row.source_origin).host,
+      description: spec.description ?? row.description,
+      prereqs: spec.prereqs ?? [],
+      headersTemplate: spec.headersTemplate ?? {},
+      inputSchema: {
+        ...spec.inputSchema,
+        required: spec.inputSchema.required ?? [],
+        properties: spec.inputSchema.properties ?? {},
+      },
+      outputPath: spec.outputPath ?? "$",
+    },
+    version: row.version,
+    verified: row.status === "verified",
+    superseded: row.status === "superseded",
+    uses: row.success_count,
+    // No last-used timestamp is persisted in the current schema.
+    lastUsedAt: null,
+  };
 }
 export async function loadTool(env: Env, id: string): Promise<{row:ToolRow;spec:ToolSpec}> {
   const row=await env.DB.prepare("SELECT * FROM tools WHERE id = ?").bind(id).first<ToolRow>();

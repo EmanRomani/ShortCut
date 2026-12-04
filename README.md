@@ -34,3 +34,7 @@ Emmanuel's backend additions and exact integration instructions are in [BACKEND_
 The task endpoint validates instructions, modes, starting URLs, and allowed origins. The Run Durable Object stores trace state and streams events. The slow-path browser agent, request recorder, compiler, verifier, tool matcher, self-healing controller, MCP server, dashboard, and metrics summaries still need integration. Explicit fast runs can execute a supplied verified tool ID and arguments; a slow run remains queued for the browser-agent handoff. A race can submit both runs when supplied a verified tool ID, arguments, and starting URL.
 
 `ALLOWED_ORIGINS` is configured for the two deployed demo origins.
+
+## Automatic deployment
+
+The GitHub Actions workflow in `.github/workflows/cloudflare.yml` checks pull requests and deploys all three Workers after successful checks on `main`. Add the two Cloudflare repository secrets and merge the workflow to enable it; see [DEPLOYMENT.md](DEPLOYMENT.md) for setup and troubleshooting.
