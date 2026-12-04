@@ -62,12 +62,13 @@ h3 { font-size: 20px; line-height: 26px; font-weight: 400; margin: 6px 0 6px; }
 .team { max-width: 1180px; margin: 0 auto; padding: 0 48px 96px; }
 .team h2 { margin-bottom: 28px; }
 .people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.person { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; transition: border-color 0.2s, transform 0.3s; }
-.person:hover { border-color: #c9c9c3; transform: translateY(-2px); }
-.person svg { width: 18px; height: 18px; color: #0a66c2; flex: none; }
-.person span { display: grid; }
-.person b { font-weight: 500; }
-.person i { font-style: normal; font-size: 14px; color: var(--faint); }
+.person { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 200px; padding: 28px; background: var(--panel); border-radius: 16px; overflow: hidden; transition: background 0.35s ease, color 0.35s ease; }
+.pname { font-size: 40px; line-height: 1.05; font-weight: 300; letter-spacing: 0.01em; transition: transform 0.45s cubic-bezier(.2,.7,.2,1); }
+.plink { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); transition: color 0.35s ease; }
+.plink svg { width: 14px; height: 14px; }
+.person:hover { background: var(--ink); color: #fff; }
+.person:hover .pname { transform: translateY(4px); }
+.person:hover .plink { color: #cfd1c9; }
 .foot { max-width: 1180px; margin: 0 auto; padding: 28px 48px 48px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 13px; color: var(--faint); }
 
 @media (max-width: 860px) {
