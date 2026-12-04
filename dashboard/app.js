@@ -401,6 +401,25 @@ const ART = {
   </svg>`,
 };
 
+// The logo mark, lying on the tools card. It sleeps while nothing runs and watches while something does.
+function buddy() {
+  const awake = Object.values(state.runs).some(isLive);
+  return `<div class="buddy ${awake ? "awake" : ""}" aria-hidden="true">
+    <svg viewBox="0 0 80 54" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g class="body">
+        <rect x="4" y="10" width="66" height="36" rx="9" fill="#fff" stroke="#cfcfc9" stroke-width="1.5"/>
+        <path d="M4.75 20H69.25" stroke="#e8e8e4" stroke-width="1.5"/>
+        <circle class="led" cx="11.5" cy="15" r="1.7"/><circle cx="17" cy="15" r="1.7" fill="#dcdcd6"/><circle cx="22.5" cy="15" r="1.7" fill="#dcdcd6"/>
+        <g class="shut" stroke="#1a1a1a" stroke-width="1.6"><path d="M24 30.5q2.5 2.6 5 0"/><path d="M40 30.5q2.5 2.6 5 0"/></g>
+        <g class="open" fill="#1a1a1a"><circle cx="26.5" cy="31" r="1.9"/><circle cx="42.5" cy="31" r="1.9"/></g>
+        <g fill="#fbe1cc"><ellipse cx="21" cy="36.5" rx="3" ry="1.7"/><ellipse cx="48" cy="36.5" rx="3" ry="1.7"/></g>
+      </g>
+      <g fill="#fff" stroke="#cfcfc9" stroke-width="1.5"><path d="M20 44.5c0 3.3 2.3 5.3 5 5.3s5-2 5-5.3"/><path d="M39 44.5c0 3.3 2.3 5.3 5 5.3s5-2 5-5.3"/></g>
+    </svg>
+    <span class="zz"><i>z</i><i>z</i><i>z</i></span>
+  </div>`;
+}
+
 function homeView() {
   const n = toolIds().length;
   return `<section class="home">
@@ -419,6 +438,7 @@ function homeView() {
         <form class="race-form" data-race><input name="task" placeholder="Type a task to race" autocomplete="off"></form>
       </article>
       <article class="choice">
+        ${buddy()}
         <button class="art" data-go="tools" tabindex="-1" aria-hidden="true">${ART.tools}</button>
         <h2>Call a compiled tool</h2>
         <p>Every verified tool is a typed API. Fill in its inputs and call it directly, with no browser and no model in the loop.</p>
@@ -450,7 +470,12 @@ function render() {
   if (state.view === "tools" && main.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
   document.body.dataset.view = state.view;
   const home = $("#home");
-  if (!home.contains(document.activeElement)) home.innerHTML = state.view === "home" ? homeView() : "";
+  const homeHtml = state.view === "home" ? homeView() : "";
+  // Only swap the markup when it changed, so hover states and the buddy's animations don't restart on every event.
+  if (home.dataset.html !== homeHtml && !home.contains(document.activeElement)) {
+    home.innerHTML = homeHtml;
+    home.dataset.html = homeHtml;
+  }
   main.innerHTML = VIEWS[state.view]();
   const inspecting = state.view === "home" && !!selectedRow();
   document.body.classList.toggle("inspecting", inspecting);
