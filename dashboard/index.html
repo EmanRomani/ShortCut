@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortcut</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="top">
+  <b class="brand">Shortcut</b>
+  <nav>
+    <button data-view="run">Run</button>
+    <button data-view="race">Race</button>
+    <button data-view="tools">Tools <span id="tool-count" class="dim"></span></button>
+  </nav>
+  <span class="source-note">Mock data</span>
+</header>
+
+<form id="taskbar">
+  <div class="row">
+    <input id="task" name="task" autocomplete="off" placeholder="Describe a task, like RSVP Amani to the ColorStack Social">
+    <fieldset class="modes">
+      <label><input type="radio" name="mode" value="auto" checked>Auto</label>
+      <label><input type="radio" name="mode" value="slow">Slow</label>
+      <label><input type="radio" name="mode" value="fast">Fast</label>
+    </fieldset>
+    <button class="primary" value="run">Run</button>
+    <button value="race">Race</button>
+  </div>
+  <div id="examples" class="examples"></div>
+  <p id="notice" class="notice" role="status"></p>
+</form>
+
+<main id="view"></main>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
