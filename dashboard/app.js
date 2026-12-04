@@ -1,4 +1,4 @@
-import { state, apply, ensureRun, upsertTool, phase, elapsed, isLive, isSettled, toolVersions, toolIds } from "./state.js";
+import { state, apply, ensureRun, upsertTool, phase, elapsed, isLive, isSettled, toolVersions, toolIds, latestVersion } from "./state.js";
 import { pickSource } from "./sources.js";
 
 // USD per million tokens, from the Workers AI pricing page. Check before the demo.
@@ -466,33 +466,136 @@ function paintRace() {
 
 // ---------- tool library ----------
 
+const CHECKS = { Replay: "Sent the recorded request again", "New input": "Called it with inputs the browser never typed" };
+
+function toolStatus(cur) {
+  if (cur.verified) return ["ok", "Verified"];
+  if (cur.checks) return ["bad", "Failed checks"];
+  return ["busy", "Verifying"];
+}
+
+const pathOf = (url) => url.replace(/^https?:\/\/[^/]+/, "") || "/";
+
+// The request a call sends, with the typed inputs filled in where the templates ask for them.
+function requestPreview(t, args) {
+  const extracted = new Set((t.prereqs ?? []).flatMap((p) => Object.keys(p.extract ?? {})));
+  const fill = (text) =>
+    esc(text).replace(/\{\{(\w+)\}\}/g, (_, k) =>
+      args[k] ? `<span class="v">${esc(args[k])}</span>` : `<span class="${extracted.has(k) ? "x" : "hole"}">{{${k}}}</span>`);
+  const lines = [];
+  for (const p of t.prereqs ?? []) {
+    lines.push(`<span class="c"># first, to get ${esc(Object.keys(p.extract ?? {}).join(", ") || "a token")}</span>`);
+    lines.push(`<span class="m">${esc(p.method)}</span> ${fill(pathOf(p.url))}`, "");
+  }
+  lines.push(`<span class="m">${esc(t.method)}</span> ${fill(pathOf(t.urlTemplate))}`);
+  lines.push(`<span class="k">host:</span> ${esc(t.domain ?? "")}`);
+  for (const [k, v] of Object.entries(t.headersTemplate ?? {})) lines.push(`<span class="k">${esc(k)}:</span> ${fill(String(v))}`);
+  const body = Object.entries(t.bodyTemplate ?? {});
+  if (body.length) {
+    lines.push("", "{");
+    body.forEach(([k, v], i) => lines.push(`  <span class="k">"${esc(k)}"</span>: "${fill(String(v))}"${i < body.length - 1 ? "," : ""}`));
+    lines.push("}");
+  }
+  return lines.join("\n");
+}
+
+// The path a call takes, as a row of chips: inputs, any prereq, the key request, the answer.
+function callFlow(t) {
+  const inputs = Object.keys(t.inputSchema.properties);
+  const chips = [
+    `<li><span class="flow-k">Inputs</span><span class="mono">${esc(inputs.join(", "))}</span></li>`,
+    ...(t.prereqs ?? []).map((p) => `<li><span class="flow-k">Prereq</span><span class="mono">${esc(p.method)} ${esc(pathOf(p.url))}</span></li>`),
+    `<li class="key"><span class="flow-k">Key request</span><span class="mono">${esc(t.method)} ${esc(pathOf(t.urlTemplate).split("?")[0])}</span></li>`,
+    `<li><span class="flow-k">Answer</span><span class="mono">${esc(t.outputPath ?? "response")}</span></li>`,
+  ];
+  return `<ol class="flow">${chips.join("")}</ol>`;
+}
+
+function toolDetail(id) {
+  const versions = toolVersions(id);
+  const cur = versions.at(-1);
+  const t = cur.tool;
+  const [cls, label] = toolStatus(cur);
+  const args = state.toolArgs[id] ?? {};
+  const call = state.toolCalls[id];
+  const fields = Object.entries(t.inputSchema.properties)
+    .map(([k, p]) => `<label><span>${esc(k)}${t.inputSchema.required.includes(k) ? "" : ' <i class="faint">optional</i>'}</span>
+      <input name="${esc(k)}" value="${esc(args[k] ?? "")}" placeholder="${esc(p.description ?? (p.format === "email" ? "name@example.com" : ""))}" autocomplete="off" ${t.inputSchema.required.includes(k) ? "required" : ""} ${cur.verified ? "" : "disabled"}></label>`)
+    .join("");
+  const response = !call
+    ? `<p class="resp-empty">Call it to see the answer here. No browser opens and no model runs.</p>`
+    : call.status === "calling"
+      ? `<p class="resp-empty"><span class="spinner"></span>Calling ${esc(t.domain)}</p>`
+      : call.status === "error"
+        ? `<p class="resp-error">${esc(call.error)}</p>`
+        : `<p class="resp-answer">${esc(call.answer)}</p><p class="resp-meta"><span class="mono">${fmtMs(call.ms)}</span>, no browser, no model calls</p>`;
+  const checks = cur.checks
+    ? `<ul class="checks">${cur.checks.map((c) => `<li class="${c.pass ? "pass" : "fail"}"><span class="tick"></span><span><b>${esc(c.name)}</b>${CHECKS[c.name] ? ` <span class="faint">${esc(CHECKS[c.name])}</span>` : ""}</span><span class="mono">${c.ms != null ? fmtMs(c.ms) : ""}</span></li>`).join("")}</ul>`
+    : `<p class="faint">Running its checks</p>`;
+  const history = versions
+    .map((v, i) => `<li class="${v === cur ? "now" : ""}"><span class="ver mono">v${v.version}</span><div><p>${i === 0 ? "Compiled from a browser run" : "Recompiled after the site changed"}</p>${i > 0 ? versionDiff(versions[i - 1].tool, v.tool) : ""}</div></li>`)
+    .reverse()
+    .join("");
+  return `<article class="tool-detail" data-tool-id="${esc(id)}">
+    <header class="td-head">
+      <div>
+        <h2 class="mono">${esc(id)}</h2>
+        <p>${esc(t.description)}</p>
+      </div>
+      <dl class="td-meta">
+        <div><dt>Status</dt><dd><span class="status-text ${cls}">${label}</span></dd></div>
+        <div><dt>Version</dt><dd>v${cur.version}</dd></div>
+        <div><dt>Calls</dt><dd>${cur.uses}</dd></div>
+        <div><dt>Site</dt><dd class="mono">${esc(t.domain ?? "")}</dd></div>
+      </dl>
+    </header>
+    ${callFlow(t)}
+    <section class="td-try">
+      <form data-tool="${esc(id)}" class="td-form">
+        <h3>Try it</h3>
+        ${fields}
+        <button class="run" ${cur.verified && call?.status !== "calling" ? "" : "disabled"}>${call?.status === "calling" ? "Calling" : "Call"}</button>
+        ${cur.verified ? "" : `<p class="faint">It failed verification, so it can't be called.</p>`}
+      </form>
+      <div class="td-io">
+        <div class="td-req"><p class="td-label">Request</p><pre class="mono" id="req-preview">${requestPreview(t, args)}</pre></div>
+        <div class="td-resp ${call?.status ?? ""}"><p class="td-label">Response</p>${response}</div>
+      </div>
+    </section>
+    <section class="td-cols">
+      <div><h3>Checks</h3>${checks}</div>
+      <div><h3>History</h3><ol class="history">${history}</ol></div>
+    </section>
+  </article>`;
+}
+
 function toolsView() {
   const ids = toolIds();
-  if (!ids.length) return `<div class="blankslate"><h2>No tools yet</h2><p>Run a task on the slow path and Shortcut compiles your first one.</p></div>`;
-  return `<div class="tools">${ids
+  if (!ids.length) {
+    return `<div class="blankslate"><h2>No tools yet</h2><p>Run a task in the sheet. The first run on a site goes through the browser and compiles a tool you can call from here.</p><button class="ghost" data-go="sheet-home">Go to tasks</button></div>`;
+  }
+  const sel = ids.includes(state.tool) ? state.tool : ids[0];
+  const verified = ids.filter((id) => latestVersion(id).verified).length;
+  const list = ids
     .map((id) => {
-      const versions = toolVersions(id);
-      const cur = versions.at(-1);
-      const t = cur.tool;
-      const failed = cur.checks?.find((c) => !c.pass);
-      const status = cur.verified ? "Verified" : cur.checks ? `Not verified, ${failed?.name.toLowerCase()} failed` : "Verifying";
-      const fields = Object.entries(t.inputSchema.properties)
-        .map(([k, p]) => `<label><span>${esc(k)}</span><input name="${esc(k)}" placeholder="${esc(p.description ?? (p.format === "email" ? "name@example.com" : ""))}" ${t.inputSchema.required.includes(k) ? "required" : ""}></label>`)
-        .join("");
-      const history = versions.length > 1 ? versions.slice(1).map((v, i) => versionDiff(versions[i].tool, v.tool)).join("") : "";
-      return `<article class="tool ${cur.verified ? "" : "unverified"}">
-        <div class="tool-top">
-          <span class="badge ${cur.verified ? "ok" : "no"}">${status}</span>
-          <span class="muted">v${cur.version} · ${cur.uses} ${cur.uses === 1 ? "use" : "uses"}</span>
-        </div>
-        <h3 class="mono">${esc(id)}</h3>
-        <p>${esc(t.description)}</p>
-        <p class="endpoint mono"><b>${esc(t.method)}</b> ${esc(shortUrl(t.urlTemplate))}</p>
-        ${history}
-        ${cur.verified ? `<form data-tool="${esc(id)}">${fields}<div class="row"><button class="run">Call</button><output class="mono"></output></div></form>` : ""}
-      </article>`;
+      const cur = latestVersion(id);
+      const [cls, label] = toolStatus(cur);
+      return `<li><button type="button" data-pick-tool="${esc(id)}" aria-current="${id === sel}">
+        <span class="mono">${esc(id)}</span>
+        <span class="tl-meta"><span class="status-text ${cls}">${label}</span><span>v${cur.version}, ${cur.uses} ${cur.uses === 1 ? "call" : "calls"}</span></span>
+      </button></li>`;
     })
-    .join("")}</div>`;
+    .join("");
+  return `<div class="tools-page">
+    <header class="tools-head">
+      <h1>Tools</h1>
+      <p>${verified} of ${ids.length} ${ids.length === 1 ? "tool" : "tools"} verified. Each one is a typed API compiled from a browser run.</p>
+    </header>
+    <div class="tools-grid">
+      <nav class="tool-list" aria-label="Tools"><ul>${list}</ul></nav>
+      ${toolDetail(sel)}
+    </div>
+  </div>`;
 }
 
 // ---------- home ----------
@@ -797,6 +900,11 @@ function wire() {
   logo.addEventListener("keydown", (e) => e.key === "Enter" && goHome());
   const onClick = (e) => {
     const go = e.target.closest("[data-go]")?.dataset.go;
+    if (go === "sheet-home") {
+      state.view = "home";
+      schedule();
+      return;
+    }
     if (go === "sheet") {
       $("#sheet").scrollIntoView({ behavior: "smooth", block: "start" });
       input.focus({ preventScroll: true });
@@ -805,6 +913,12 @@ function wire() {
     if (go) {
       state.view = go;
       if (go === "tools") refreshTools();
+      schedule();
+      return;
+    }
+    const pick = e.target.closest("[data-pick-tool]")?.dataset.pickTool;
+    if (pick) {
+      state.tool = pick;
       schedule();
       return;
     }
@@ -830,15 +944,26 @@ function wire() {
       }
       return;
     }
-    const out = form.querySelector("output");
-    out.textContent = "Calling";
+    const id = form.dataset.tool;
+    document.activeElement.blur();
+    state.toolCalls[id] = { status: "calling" };
+    schedule();
     try {
-      const r = await source.callTool(form.dataset.tool, Object.fromEntries(new FormData(form)));
-      out.textContent = `${r.answer} · ${fmtMs(r.ms)}`;
+      const r = await source.callTool(id, Object.fromEntries(new FormData(form)));
+      state.toolCalls[id] = { status: "done", answer: r.answer, ms: r.ms };
+      latestVersion(id).uses += 1;
     } catch (err) {
-      out.textContent = err.message;
+      state.toolCalls[id] = { status: "error", error: err.message };
     }
+    schedule();
   };
+  $("#view").addEventListener("input", (e) => {
+    const form = e.target.closest("form[data-tool]");
+    if (!form) return;
+    const id = form.dataset.tool;
+    state.toolArgs[id] = Object.fromEntries(new FormData(form));
+    $("#req-preview").innerHTML = requestPreview(latestVersion(id).tool, state.toolArgs[id]);
+  });
   for (const el of [$("#home"), $("#view"), $("#inspector")]) {
     el.addEventListener("click", onClick);
     el.addEventListener("submit", onSubmit);

@@ -9,6 +9,9 @@ export const state = {
   race: null, // { slowRunId, fastRunId }
   runs: {},
   tools: {}, // "id@version" -> { tool, version, verified, superseded, uses, checks }
+  tool: null, // tool id open on the Tools page
+  toolArgs: {}, // tool id -> { input name -> value } typed on the Tools page
+  toolCalls: {}, // tool id -> { status: "calling" | "done" | "error", answer, ms, error }
   notice: null,
 };
 
@@ -36,7 +39,7 @@ export function upsertTool(row) {
   state.tools[key] = { ...state.tools[key], ...row, version: row.version ?? row.tool.version ?? 1 };
 }
 
-function latestVersion(toolId) {
+export function latestVersion(toolId) {
   return Object.values(state.tools)
     .filter((t) => t.tool.id === toolId)
     .sort((a, b) => b.version - a.version)[0];
